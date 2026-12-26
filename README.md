@@ -51,9 +51,7 @@
 
 ---
 
-## Quick Start
-
-### 1. Run Locally
+## Quick Start (Local Development)
 
 ```bash
 git clone https://github.com/mhamzaakgun/SurahCast.git
@@ -63,27 +61,6 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
-
-### 2. Deploy to Cloudflare Workers + D1
-
-1. Copy the Wrangler template and fill in your D1 database ID & domain:
-
-```bash
-cp wrangler.example.jsonc wrangler.jsonc
-```
-
-2. Create the D1 database & apply the schema:
-
-```bash
-npx wrangler d1 create surahcast-reports
-npx wrangler d1 execute surahcast-reports --remote --file=./worker/schema.sql
-```
-
-3. Build & deploy:
-
-```bash
-npm run deploy
-```
 
 ---
 
