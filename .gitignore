@@ -1,0 +1,25 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+.wrangler/
+
+# Local Cloudflare config (use wrangler.example.jsonc as template)
+wrangler.jsonc
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Script Caches & Python Artifacts
+scripts/.cache/
+scripts/__pycache__/
+**/__pycache__/
+*.pyc
+renders/
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
