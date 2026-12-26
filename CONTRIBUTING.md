@@ -6,7 +6,7 @@ Thank you for your interest in improving **SurahCast**!
 
 1. **Report Sync or Translation Issues:** Open an issue with the exact URL (e.g. `/2/255?reciter=qdc-97`), reciter name, and timestamp.
 2. **Add / Improve UI Translations:** Edit `src/lib/i18n.ts` and ensure all `UiStrings` keys compile cleanly with `npx tsc --noEmit`.
-3. **Align New Reciters:** See `scripts/ALIGN_GUIDE.md` and `scripts/Tilavet_Colab_T4_Aligner.ipynb` for generating millisecond word timings using Meta MMS-300m forced alignment.
+3. **Word Timing & Reciter Contributions:** Submit millisecond timing JSON updates under `public/data/ea-timings/` or `public/data/mp3q-timings/`.
 
 ## Development Workflow
 

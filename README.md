@@ -8,8 +8,7 @@
   <a href="https://quran.mha.social"><strong>Live App: quran.mha.social</strong></a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#word-alignment-dataset">Alignment Dataset</a> ·
+  <a href="#quick-start-local-development">Quick Start</a> ·
   <a href="#türkçe-özet">Türkçe Özet</a>
 </p>
 
@@ -19,7 +18,7 @@
 
 ## Features
 
-- **46 Reciters — 100% Word-by-Word Highlighting:** Every reciter in the catalog (`QDC`, `EveryAyah`, and `MP3Quran`) includes full-surah cumulative duration, gapless playback, click-any-word seeking, and 60fps word highlighting — including custom Meta **MMS-300m** forced-aligned word timings for popular reciters (*Abdurrahman El Ussi, Islam Sobhi, Hazza Al-Balushi, Badr Al-Turki, Noreen Muhammad Siddiq, Ayman Sowaid*).
+- **46 Reciters — 100% Word-by-Word Highlighting:** Every reciter in the catalog (`QDC`, `EveryAyah`, and `MP3Quran`) includes full-surah cumulative duration, gapless playback, click-any-word seeking, and 60fps millisecond word highlighting — including forced-aligned word timings for popular reciters (*Abdurrahman El Ussi, Islam Sobhi, Hazza Al-Balushi, Badr Al-Turki, Noreen Muhammad Siddiq, Ayman Sowaid*).
 - **62 Verified Translations Across 46 Languages + 10 Native UI Locales:** Full interface localization (Turkish, English, Arabic, German, French, Indonesian, Russian, Spanish, Urdu, Azerbaijani) and multi-language word-by-word hover meanings.
 - **8 Eye-Friendly Matte Themes & 6 Arabic Calligraphy Fonts:** *Kaaba (Kiswah), Pure Black (OLED), Midnight, Emerald, Espresso, Burgundy, Mushaf Parchment,* and *Ivory* — paired with *Scheherazade New, KFGQPC Uthman Taha, Me Quran, Amiri Quran, IndoPak Nastaleeq,* and *Noto Naskh Arabic*, plus separate Arabic & Translation size controls.
 - **Classic Mushaf Crimson Highlighting:** Traditional Mushaf crimson ink highlighting for *Lafzatullah* (`الله / لله / بالله / اللهم...`), *Rabb* (`رب / ربنا / ربي / ربكم...`), *Ar-Rahman* (`الرحمن`), and *Al-Quran* (`القرءان`) — toggleable in Settings.
@@ -61,16 +60,6 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
-
----
-
-## Word-Alignment Dataset & Pipeline
-
-Precomputed millisecond word-timing maps live under `public/data/ea-timings/` and `public/data/mp3q-timings/`.  
-The `scripts/` directory includes:
-- `scripts/Tilavet_Colab_T4_Aligner.ipynb` — Google Colab GPU notebook using `torchaudio` **MMS-300m** (`MMS_FA`) CTC forced alignment to generate exact word timestamps for full-surah MP3Quran and per-ayah EveryAyah reciters.
-- `scripts/align-reciter.py` & `scripts/ALIGN_GUIDE.md` — CLI alignment script and guide for aligning additional reciters.
-- `scripts/import-quran-align.mjs` & `scripts/import-mp3q-ready.mjs` — Importers and validators for open alignment datasets.
 
 ---
 
