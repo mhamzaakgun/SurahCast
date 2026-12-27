@@ -283,6 +283,11 @@ export function App() {
   const idleTimerRef = useRef<number | null>(null);
   const shouldAutoPlayRef = useRef<boolean>(false);
   const pendingStartVerseRef = useRef<number | null>(initialNav.startVerseIdx);
+  const wantChapterPlayRef = useRef<boolean>(false);
+  const chapterRetryCountRef = useRef<number>(0);
+  const chapterRetryTimerRef = useRef<number | null>(null);
+  const chapterLastTimeRef = useRef<number>(-1);
+  const chapterLastProgressAtRef = useRef<number>(0);
 
   settingsRef.current = settings;
   timingRef.current = timing;
@@ -586,6 +591,12 @@ export function App() {
     eaSurahTimelineRef.current = null;
 
     // Stop BOTH engines before switching
+    wantChapterPlayRef.current = false;
+    chapterRetryCountRef.current = 0;
+    if (chapterRetryTimerRef.current !== null) {
+      window.clearTimeout(chapterRetryTimerRef.current);
+      chapterRetryTimerRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -995,11 +1006,24 @@ export function App() {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
+      wantChapterPlayRef.current = true;
+      chapterRetryCountRef.current = 0;
+      if (chapterRetryTimerRef.current !== null) {
+        window.clearTimeout(chapterRetryTimerRef.current);
+        chapterRetryTimerRef.current = null;
+      }
+      setAudioError(null);
       audio.play().catch((err) => {
         console.error(err);
+        wantChapterPlayRef.current = false;
         setAudioError(ui.audioError);
       });
     } else {
+      wantChapterPlayRef.current = false;
+      if (chapterRetryTimerRef.current !== null) {
+        window.clearTimeout(chapterRetryTimerRef.current);
+        chapterRetryTimerRef.current = null;
+      }
       audio.pause();
     }
   }, [ui.audioError]);
@@ -1498,9 +1522,128 @@ export function App() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  // Online / Offline network status listener
+  // Recover full-surah chapter <audio> seamlessly on background network drops or stalls (Chrome 5-min throttle)
+  const recoverChapterAudio = useCallback(
+    (savedSec: number, immediate = false): boolean => {
+      if (usesAyahEngine(currentReciterRef.current) || !wantChapterPlayRef.current) return false;
+      const el = audioRef.current;
+      const remoteUrl =
+        timingRef.current?.audioUrl ||
+        (currentReciterRef.current.mp3QuranServer
+          ? buildSurahStreamUrl(currentReciterRef.current, chapterIdRef.current)
+          : null);
+      if (!el || !remoteUrl) return false;
+
+      const delays = [1000, 2500, 4500, 7000, 10000];
+      if (chapterRetryCountRef.current >= delays.length) return false;
+
+      const attempt = chapterRetryCountRef.current;
+      chapterRetryCountRef.current += 1;
+      const delayMs = immediate ? 150 : delays[attempt];
+
+      if (chapterRetryTimerRef.current !== null) {
+        window.clearTimeout(chapterRetryTimerRef.current);
+      }
+
+      chapterRetryTimerRef.current = window.setTimeout(() => {
+        chapterRetryTimerRef.current = null;
+        if (!wantChapterPlayRef.current || !audioRef.current) return;
+
+        void resolveOfflineAudioSrc(remoteUrl).then((offlineOrRemote) => {
+          if (!wantChapterPlayRef.current || !audioRef.current) return;
+          const nextSrc = offlineOrRemote.startsWith('blob:')
+            ? offlineOrRemote
+            : attempt >= 1
+              ? `/api/offline-audio?url=${encodeURIComponent(remoteUrl)}`
+              : remoteUrl;
+
+          setAudioError(null);
+          const a = audioRef.current;
+          a.src = nextSrc;
+          a.playbackRate = settingsRef.current.playbackRate;
+          a.load();
+          a.addEventListener(
+            'loadedmetadata',
+            () => {
+              if (!audioRef.current || !wantChapterPlayRef.current) return;
+              if (savedSec > 0.2) {
+                try {
+                  if (Number.isFinite(audioRef.current.duration) && savedSec < audioRef.current.duration - 0.5) {
+                    audioRef.current.currentTime = savedSec;
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+              audioRef.current.play().catch(() => {});
+            },
+            { once: true }
+          );
+        });
+      }, delayMs);
+
+      return true;
+    },
+    []
+  );
+
+  // Hold a standard Web Lock while audio plays so Chrome Memory Saver / Tab Freezing won't suspend background playback
   useEffect(() => {
-    const onOnline = () => setIsOnline(true);
+    if (!isPlaying) return;
+    if (typeof navigator === 'undefined' || !('locks' in navigator) || !navigator.locks?.request) {
+      return;
+    }
+    let releaseLock: (() => void) | null = null;
+    let cancelled = false;
+    void navigator.locks
+      .request('surahcast-audio-keepalive', () => {
+        if (cancelled) return;
+        return new Promise<void>((resolve) => {
+          releaseLock = resolve;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      releaseLock?.();
+    };
+  }, [isPlaying]);
+
+  // Background stall watchdog & auto-resume for chapter <audio> (QDC / MP3Quran)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (usesAyahEngine(currentReciterRef.current) || !wantChapterPlayRef.current) return;
+      if (chapterRetryTimerRef.current !== null) return;
+      const a = audioRef.current;
+      if (!a || a.ended) return;
+      const cur = Number.isFinite(a.currentTime) ? a.currentTime : 0;
+      const now = Date.now();
+      if (Math.abs(cur - chapterLastTimeRef.current) > 0.05) {
+        chapterLastTimeRef.current = cur;
+        chapterLastProgressAtRef.current = now;
+        return;
+      }
+      if (chapterLastProgressAtRef.current > 0 && now - chapterLastProgressAtRef.current >= 8000) {
+        chapterLastProgressAtRef.current = now;
+        recoverChapterAudio(cur);
+      }
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [recoverChapterAudio]);
+
+  // Online / Offline network status listener + auto-resume if Wi-Fi returns during playback
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      if (!usesAyahEngine(currentReciterRef.current) && wantChapterPlayRef.current && audioRef.current) {
+        const a = audioRef.current;
+        if (a.paused || a.error) {
+          chapterRetryCountRef.current = 0;
+          const savedSec = Number.isFinite(a.currentTime) ? a.currentTime : 0;
+          recoverChapterAudio(savedSec, true);
+        }
+      }
+    };
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -1508,7 +1651,7 @@ export function App() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
+  }, [recoverChapterAudio]);
 
   // Screen Wake Lock while Ambient Mode or TV Mode is playing
   useEffect(() => {
@@ -1731,16 +1874,34 @@ export function App() {
     >
       <audio
         ref={audioRef}
-        preload="metadata"
+        preload="auto"
         onPlay={() => {
-          if (!usesAyahEngine(currentReciterRef.current)) setIsPlaying(true);
+          if (!usesAyahEngine(currentReciterRef.current)) {
+            wantChapterPlayRef.current = true;
+            chapterRetryCountRef.current = 0;
+            chapterLastTimeRef.current = audioRef.current?.currentTime || 0;
+            chapterLastProgressAtRef.current = Date.now();
+            setIsPlaying(true);
+          }
         }}
         onPause={() => {
-          if (!usesAyahEngine(currentReciterRef.current)) setIsPlaying(false);
+          if (!usesAyahEngine(currentReciterRef.current)) {
+            if (chapterRetryTimerRef.current !== null) return;
+            setIsPlaying(false);
+          }
         }}
         onEnded={() => {
           if (!usesAyahEngine(currentReciterRef.current)) {
+            wantChapterPlayRef.current = false;
             handleSurahFinishedRef.current();
+          }
+        }}
+        onStalled={() => {
+          if (!usesAyahEngine(currentReciterRef.current) && wantChapterPlayRef.current) {
+            chapterLastProgressAtRef.current = Math.min(
+              chapterLastProgressAtRef.current || Date.now(),
+              Date.now() - 4000
+            );
           }
         }}
         onLoadedMetadata={(e) => {
@@ -1750,6 +1911,10 @@ export function App() {
         onError={() => {
           if (usesAyahEngine(currentReciterRef.current)) return;
           const el = audioRef.current;
+          const savedSec = el && Number.isFinite(el.currentTime) ? el.currentTime : 0;
+          if (wantChapterPlayRef.current && recoverChapterAudio(savedSec)) {
+            return;
+          }
           const remoteUrl =
             timingRef.current?.audioUrl ||
             (currentReciterRef.current.mp3QuranServer
@@ -1758,9 +1923,6 @@ export function App() {
           if (el && remoteUrl && !el.src.startsWith('blob:')) {
             void resolveOfflineAudioSrc(remoteUrl).then((resolved) => {
               if (resolved.startsWith('blob:') && audioRef.current) {
-                const savedSec = Number.isFinite(audioRef.current.currentTime)
-                  ? audioRef.current.currentTime
-                  : 0;
                 setAudioError(null);
                 audioRef.current.src = resolved;
                 audioRef.current.playbackRate = settingsRef.current.playbackRate;

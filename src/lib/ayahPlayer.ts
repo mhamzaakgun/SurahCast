@@ -16,6 +16,7 @@ interface SlotListeners {
   play: () => void;
   pause: () => void;
   error: () => void;
+  stalled: () => void;
   loadedmetadata: () => void;
   durationchange: () => void;
 }
@@ -83,17 +84,51 @@ export class GaplessAyahPlayer {
   private repeatCount: 1 | 2 | 3 = 1;
   private repeatsPlayed = 0;
   private playing = false;
+  private wantPlaying = false;
   private playingBismillah = false;
   private transitioning = false;
   private destroyed = false;
 
   private operationSeq = 0;
   private rafId: number | null = null;
+  private retryCount = 0;
+  private retryTimer: number | null = null;
+  private watchdogTimer: number | null = null;
+  private lastObservedTime = -1;
+  private lastProgressAt = 0;
+  private pendingOnlineResume = false;
+
+  private readonly handleVisibilityChange = (): void => {
+    if (this.destroyed || document.hidden) return;
+    if (this.playing) {
+      this.startProgressLoop();
+      this.emitCurrentProgress();
+    } else if (this.wantPlaying && !this.retryTimer) {
+      void this.startActivePlayback();
+    }
+  };
+
+  private readonly handleOnline = (): void => {
+    if (this.destroyed) return;
+    if (this.wantPlaying || this.pendingOnlineResume) {
+      this.pendingOnlineResume = false;
+      this.retryCount = 0;
+      const active = this.getActiveAudio();
+      const savedSec = Number.isFinite(active.currentTime) ? active.currentTime : 0;
+      this.scheduleRecovery(savedSec, true);
+    }
+  };
 
   constructor(callbacks: GaplessAyahPlayerCallbacks) {
     this.callbacks = callbacks;
     this.slots = [this.createAudioElement(), this.createAudioElement()];
     this.listeners = [this.attachSlotListeners(0), this.attachSlotListeners(1)];
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.handleOnline);
+    }
   }
 
   public configure(
@@ -107,10 +142,15 @@ export class GaplessAyahPlayer {
 
     this.operationSeq += 1;
     this.stopProgressLoop();
+    this.stopWatchdog();
+    this.clearRetryTimer();
+    this.retryCount = 0;
+    this.pendingOnlineResume = false;
     this.transitioning = false;
 
     const wasPlaying = this.playing;
     this.playing = false;
+    this.wantPlaying = false;
 
     this.resetSlot(0);
     this.resetSlot(1);
@@ -159,6 +199,11 @@ export class GaplessAyahPlayer {
       return;
     }
 
+    this.wantPlaying = true;
+    this.pendingOnlineResume = false;
+    this.clearRetryTimer();
+    this.retryCount = 0;
+
     const expectedUrl = this.playingBismillah
       ? buildEveryAyahUrl(this.folder, 1, 0)
       : this.urlFor(this.currentIndex);
@@ -181,8 +226,13 @@ export class GaplessAyahPlayer {
     if (this.destroyed) return;
 
     this.operationSeq += 1;
+    this.wantPlaying = false;
+    this.pendingOnlineResume = false;
+    this.clearRetryTimer();
+    this.retryCount = 0;
     this.transitioning = false;
     this.stopProgressLoop();
+    this.stopWatchdog();
 
     const active = this.getActiveAudio();
     active.pause();
@@ -212,7 +262,12 @@ export class GaplessAyahPlayer {
 
     this.operationSeq += 1;
     const seq = this.operationSeq;
+    this.wantPlaying = shouldPlay;
+    this.pendingOnlineResume = false;
+    this.clearRetryTimer();
+    this.retryCount = 0;
     this.stopProgressLoop();
+    if (!shouldPlay) this.stopWatchdog();
     this.transitioning = shouldPlay;
     if (this.playingBismillah) {
       this.playingBismillah = false;
@@ -354,7 +409,18 @@ export class GaplessAyahPlayer {
     this.operationSeq += 1;
     this.transitioning = false;
     this.playing = false;
+    this.wantPlaying = false;
+    this.pendingOnlineResume = false;
+    this.clearRetryTimer();
     this.stopProgressLoop();
+    this.stopWatchdog();
+
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+    }
 
     for (let i = 0; i < 2; i += 1) {
       const slot = i as SlotIndex;
@@ -364,6 +430,7 @@ export class GaplessAyahPlayer {
       audio.removeEventListener('play', l.play);
       audio.removeEventListener('pause', l.pause);
       audio.removeEventListener('error', l.error);
+      audio.removeEventListener('stalled', l.stalled);
       audio.removeEventListener('loadedmetadata', l.loadedmetadata);
       audio.removeEventListener('durationchange', l.durationchange);
       this.resetSlot(slot);
@@ -398,18 +465,26 @@ export class GaplessAyahPlayer {
       if (this.destroyed || slot !== this.activeSlot) return;
       this.applyPlaybackSettings(audio);
       this.transitioning = false;
+      this.retryCount = 0;
+      this.clearRetryTimer();
+      this.lastObservedTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      this.lastProgressAt = Date.now();
       if (!this.playing) {
         this.playing = true;
         this.callbacks.onPlayStateChange(true);
       }
       this.startProgressLoop();
+      this.startWatchdog();
     };
 
     const pause = (): void => {
       if (this.destroyed || slot !== this.activeSlot) return;
-      // Ignore natural pause fired immediately before 'ended' or during seamless swaps.
-      if (audio.ended || this.transitioning) return;
+      // Ignore natural pause fired immediately before 'ended' or during seamless swaps / background recovery.
+      if (audio.ended || this.transitioning || this.retryTimer !== null) return;
       this.stopProgressLoop();
+      if (!this.wantPlaying) {
+        this.stopWatchdog();
+      }
       if (this.playing) {
         this.playing = false;
         this.callbacks.onPlayStateChange(false);
@@ -427,13 +502,27 @@ export class GaplessAyahPlayer {
         return;
       }
 
+      if (this.wantPlaying) {
+        const savedSec = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+        if (this.scheduleRecovery(savedSec)) {
+          return;
+        }
+        this.pendingOnlineResume = true;
+      }
+
       this.transitioning = false;
       this.stopProgressLoop();
+      this.stopWatchdog();
       if (this.playing) {
         this.playing = false;
         this.callbacks.onPlayStateChange(false);
       }
       this.callbacks.onError(describeMediaError(audio));
+    };
+
+    const stalled = (): void => {
+      if (this.destroyed || slot !== this.activeSlot || !this.wantPlaying) return;
+      this.startWatchdog();
     };
 
     const loadedmetadata = (): void => {
@@ -453,10 +542,11 @@ export class GaplessAyahPlayer {
     audio.addEventListener('play', play);
     audio.addEventListener('pause', pause);
     audio.addEventListener('error', error);
+    audio.addEventListener('stalled', stalled);
     audio.addEventListener('loadedmetadata', loadedmetadata);
     audio.addEventListener('durationchange', durationchange);
 
-    return { ended, play, pause, error, loadedmetadata, durationchange };
+    return { ended, play, pause, error, stalled, loadedmetadata, durationchange };
   }
 
   private getActiveAudio(): HTMLAudioElement {
@@ -543,13 +633,15 @@ export class GaplessAyahPlayer {
       this.loadIntoSlot(standbySlot, nextIndex);
     }
 
-    // Also warm the browser HTTP cache for ayah N+2 when online
-    const lookaheadIndex = this.currentIndex + 2;
-    if (lookaheadIndex < this.totalVerses) {
-      const lookaheadUrl = this.urlFor(lookaheadIndex);
-      void resolveOfflineAudioSrc(lookaheadUrl);
-      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        fetch(lookaheadUrl, { mode: 'no-cors' }).catch(() => {});
+    // Also warm the browser HTTP cache for ayahs N+2 and N+3 when online so background hiccups never interrupt playback
+    for (let ahead = 2; ahead <= 3; ahead += 1) {
+      const lookaheadIndex = this.currentIndex + ahead;
+      if (lookaheadIndex < this.totalVerses) {
+        const lookaheadUrl = this.urlFor(lookaheadIndex);
+        void resolveOfflineAudioSrc(lookaheadUrl);
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          fetch(lookaheadUrl, { mode: 'no-cors' }).catch(() => {});
+        }
       }
     }
   }
@@ -612,25 +704,41 @@ export class GaplessAyahPlayer {
       const prevSlot = this.activeSlot;
       const nextSlot = this.getStandbySlot();
       const nextUrl = this.urlFor(nextIndex);
+      const standbyAudio = this.slots[nextSlot];
+      const isHidden = typeof document !== 'undefined' && document.hidden;
+      const standbyReady =
+        this.slotUrls[nextSlot] === nextUrl &&
+        standbyAudio.error === null &&
+        standbyAudio.readyState >= 2;
 
-      this.activeSlot = nextSlot;
       this.currentIndex = nextIndex;
 
-      const nextAudio = this.slots[nextSlot];
-      if (this.slotUrls[nextSlot] !== nextUrl || nextAudio.error !== null) {
+      // In background tabs, if standby isn't buffered yet, reuse the SAME already-unlocked active <audio>
+      // element so Chrome's 5-minute background media policy never blocks a newly activated second element.
+      if (isHidden && !standbyReady) {
+        this.loadIntoSlot(prevSlot, nextIndex);
+        this.callbacks.onAyahChange(this.currentIndex);
+        this.emitCurrentProgress();
+        void this.startActivePlayback();
+        this.preloadNext();
+        return;
+      }
+
+      this.activeSlot = nextSlot;
+      if (!standbyReady) {
         this.loadIntoSlot(nextSlot, nextIndex);
       } else {
-        if (nextAudio.currentTime !== 0) {
-          this.safeResetTime(nextAudio);
+        if (standbyAudio.currentTime !== 0) {
+          this.safeResetTime(standbyAudio);
         }
-        this.applyPlaybackSettings(nextAudio);
+        this.applyPlaybackSettings(standbyAudio);
       }
 
       this.callbacks.onAyahChange(this.currentIndex);
       this.emitCurrentProgress();
+      // Start next slot BEFORE pausing previous slot to avoid any silent gap Chrome might treat as ended.
       void this.startActivePlayback();
 
-      // Immediately reuse the previous slot to preload verse N+2.
       const prevAudio = this.slots[prevSlot];
       prevAudio.pause();
       this.preloadNext();
@@ -638,13 +746,123 @@ export class GaplessAyahPlayer {
     }
 
     // Reached the end of the surah.
+    this.wantPlaying = false;
+    this.pendingOnlineResume = false;
     this.transitioning = false;
     this.stopProgressLoop();
+    this.stopWatchdog();
     if (this.playing) {
       this.playing = false;
       this.callbacks.onPlayStateChange(false);
     }
     this.callbacks.onSurahEnded();
+  }
+
+  private clearRetryTimer(): void {
+    if (this.retryTimer !== null) {
+      if (typeof window !== 'undefined') window.clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  private scheduleRecovery(savedSec: number, immediate = false): boolean {
+    if (this.destroyed || !this.wantPlaying) return false;
+    const delays = [900, 2000, 4000, 7000, 10000];
+    if (this.retryCount >= delays.length) return false;
+
+    const attempt = this.retryCount;
+    this.retryCount += 1;
+    const delayMs = immediate ? 150 : delays[attempt];
+
+    this.clearRetryTimer();
+    this.transitioning = true;
+
+    const seq = ++this.operationSeq;
+    const runRecovery = () => {
+      this.retryTimer = null;
+      if (this.destroyed || seq !== this.operationSeq || !this.wantPlaying) return;
+
+      const rawUrl = this.playingBismillah
+        ? buildEveryAyahUrl(this.folder, 1, 0)
+        : this.urlFor(this.currentIndex);
+      const cachedBlob = getOfflineBlobUrlSync(rawUrl);
+      // On attempt 2+, route through same-origin Cloudflare Worker proxy to bypass upstream socket drops!
+      const nextSrc =
+        cachedBlob ||
+        (attempt >= 1 ? `/api/offline-audio?url=${encodeURIComponent(rawUrl)}` : rawUrl);
+
+      const active = this.getActiveAudio();
+      active.pause();
+      this.slotUrls[this.activeSlot] = rawUrl;
+      active.src = nextSrc;
+      this.applyPlaybackSettings(active);
+      active.load();
+
+      if (savedSec > 0.2) {
+        active.addEventListener(
+          'loadedmetadata',
+          () => {
+            if (this.destroyed || seq !== this.operationSeq) return;
+            try {
+              if (Number.isFinite(active.duration) && savedSec < active.duration - 0.2) {
+                active.currentTime = savedSec;
+              }
+            } catch {
+              // ignore
+            }
+          },
+          { once: true }
+        );
+      }
+
+      void this.startActivePlayback();
+    };
+
+    if (typeof window !== 'undefined') {
+      this.retryTimer = window.setTimeout(runRecovery, delayMs);
+    } else {
+      runRecovery();
+    }
+    return true;
+  }
+
+  private startWatchdog(): void {
+    if (this.destroyed || this.watchdogTimer !== null || typeof window === 'undefined') return;
+    this.lastProgressAt = Date.now();
+    this.watchdogTimer = window.setInterval(() => {
+      if (this.destroyed || !this.wantPlaying) {
+        this.stopWatchdog();
+        return;
+      }
+      if (this.retryTimer !== null) return;
+
+      const active = this.getActiveAudio();
+      const now = Date.now();
+      const cur = Number.isFinite(active.currentTime) ? active.currentTime : 0;
+
+      if (Math.abs(cur - this.lastObservedTime) > 0.02) {
+        this.lastObservedTime = cur;
+        this.lastProgressAt = now;
+        return;
+      }
+
+      // If audio is unexpectedly paused in background or stalled for >8 seconds, auto-recover!
+      if (active.ended) {
+        this.handleActiveEnded();
+        return;
+      }
+      if (now - this.lastProgressAt >= 8000) {
+        this.lastProgressAt = now;
+        this.scheduleRecovery(cur);
+      }
+    }, 3000);
+  }
+
+  private stopWatchdog(): void {
+    if (this.watchdogTimer !== null) {
+      if (typeof window !== 'undefined') window.clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
   }
 
   private async startActivePlayback(): Promise<void> {
@@ -676,8 +894,18 @@ export class GaplessAyahPlayer {
         return;
       }
 
+      // Automatically retry transient network / background stalls instead of killing the session
+      if (this.wantPlaying && !(err instanceof DOMException && err.name === 'NotAllowedError')) {
+        const savedSec = Number.isFinite(active.currentTime) ? active.currentTime : 0;
+        if (this.scheduleRecovery(savedSec)) {
+          return;
+        }
+        this.pendingOnlineResume = true;
+      }
+
       this.transitioning = false;
       this.stopProgressLoop();
+      this.stopWatchdog();
       if (this.playing) {
         this.playing = false;
         this.callbacks.onPlayStateChange(false);
