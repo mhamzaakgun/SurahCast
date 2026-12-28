@@ -113,6 +113,8 @@ export type ArabicFontKey =
 
 export type MealFontKey = 'jakarta' | 'lora' | 'inter' | 'merriweather';
 
+export type PatternStyle = 'none' | 'kiswah' | 'girih' | 'mihrab' | 'seljuk';
+
 export interface QueueItem {
   id: string;
   chapterId: number;
@@ -130,6 +132,7 @@ export interface AppSettings {
   showWordTooltip: boolean;
   highlightLafzatullah: boolean;
   showPattern: boolean;
+  patternStyle: PatternStyle;
   showAyahStrip: boolean;
   autoNextSurah: boolean;
   tvMode: boolean;

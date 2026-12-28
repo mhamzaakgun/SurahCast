@@ -129,6 +129,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showWordTooltip: true,
   highlightLafzatullah: true,
   showPattern: false,
+  patternStyle: 'none',
   showAyahStrip: true,
   autoNextSurah: true,
   tvMode: false,
@@ -145,7 +146,11 @@ function readInitialSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const rawObj = JSON.parse(raw);
+    const parsed: AppSettings = { ...DEFAULT_SETTINGS, ...rawObj };
+    if (!rawObj.patternStyle) {
+      parsed.patternStyle = parsed.showPattern ? 'girih' : 'none';
+    }
     if ((parsed.repeatCount as unknown) === 0) parsed.repeatCount = 'surah';
     return parsed;
   } catch {
@@ -343,6 +348,7 @@ export function App() {
 
   const cycleTheme = useCallback(() => {
     const order: ThemeMode[] = [
+      'kiswah',
       'midnight',
       'oled',
       'emerald',
@@ -367,7 +373,10 @@ export function App() {
     document.documentElement.setAttribute('data-accent', settings.accent);
     document.documentElement.setAttribute('data-font', settings.arabicFont);
     document.documentElement.setAttribute('data-meal-font', settings.mealFont || 'jakarta');
-    document.documentElement.setAttribute('data-pattern', settings.showPattern ? 'on' : 'off');
+    document.documentElement.setAttribute(
+      'data-pattern',
+      settings.patternStyle || (settings.showPattern ? 'girih' : 'none')
+    );
     document.documentElement.setAttribute('data-tv', settings.tvMode ? 'on' : 'off');
     document.documentElement.style.setProperty('--font-scale', String(settings.fontScale));
     document.documentElement.style.setProperty(
@@ -384,6 +393,7 @@ export function App() {
     settings.arabicFont,
     settings.mealFont,
     settings.showPattern,
+    settings.patternStyle,
     settings.tvMode,
     settings.fontScale,
     settings.mealFontScale

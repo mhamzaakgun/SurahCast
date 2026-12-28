@@ -1,4 +1,4 @@
-import type { AccentColor, ArabicFontKey, MealFontKey, ThemeMode } from '../types';
+import type { AccentColor, ArabicFontKey, MealFontKey, PatternStyle, ThemeMode } from '../types';
 
 export interface UiStrings {
   appTagline: string;
@@ -169,6 +169,7 @@ export interface UiStrings {
   aboutShortcutsTitle: string;
   aboutReportBtn: string;
   themes: Record<ThemeMode, string>;
+  patterns: Record<PatternStyle, string>;
   accents: Record<AccentColor, string>;
   arabicFonts: Record<ArabicFontKey, { label: string; sub: string }>;
   mealFonts: Record<MealFontKey, { label: string; sub: string }>;
@@ -193,7 +194,7 @@ const EN_STRINGS: UiStrings = {
   autoNextSurah: 'Auto-play next surah',
   tvMode: 'TV / Large Screen Mode',
   showAyahStrip: 'Ayah quick-jump strip',
-  showPattern: 'Subtle geometric pattern',
+  showPattern: 'Background Tezhip Pattern',
   fontSize: 'Text size',
   arabicFontSize: 'Arabic Text Size',
   mealFontSize: 'Translation Text Size',
@@ -377,6 +378,13 @@ const EN_STRINGS: UiStrings = {
     burgundy: 'Burgundy',
     mushaf: 'Mushaf',
     ivory: 'Light'
+  },
+  patterns: {
+    none: 'Off',
+    kiswah: 'Kaaba',
+    girih: 'Girih',
+    mihrab: 'Mihrab',
+    seljuk: 'Seljuk'
   },
   accents: {
     gold: 'Gold',
@@ -604,6 +612,13 @@ const TR_STRINGS: UiStrings = {
     mushaf: 'Mushaf',
     ivory: 'Aydınlık'
   },
+  patterns: {
+    none: 'Kapalı',
+    kiswah: 'Kâbe',
+    girih: 'Girih',
+    mihrab: 'Mihrap',
+    seljuk: 'Selçuklu'
+  },
   accents: {
     gold: 'Altın',
     emerald: 'Zümrüt',
@@ -805,6 +820,13 @@ const AR_STRINGS: UiStrings = {
     burgundy: 'عنابي',
     mushaf: 'مصحف',
     ivory: 'فاتح'
+  },
+  patterns: {
+    none: 'إيقاف',
+    kiswah: 'الكعبة',
+    girih: 'زخرفة هندسية',
+    mihrab: 'محراب',
+    seljuk: 'سلجوقي'
   },
   accents: {
     gold: 'ذهبي',

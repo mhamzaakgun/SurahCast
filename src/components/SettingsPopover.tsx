@@ -1,6 +1,13 @@
 import { useEffect } from 'react';
 import { Check, Compass, Download, Info, Trash2, X } from 'lucide-react';
-import type { AccentColor, AppSettings, ArabicFontKey, MealFontKey, ThemeMode } from '../types';
+import type {
+  AccentColor,
+  AppSettings,
+  ArabicFontKey,
+  MealFontKey,
+  PatternStyle,
+  ThemeMode
+} from '../types';
 import type { UiStrings } from '../lib/catalog';
 
 interface SettingsPopoverProps {
@@ -49,6 +56,8 @@ const ARABIC_FONT_KEYS: ArabicFontKey[] = [
 ];
 
 const MEAL_FONT_KEYS: MealFontKey[] = ['jakarta', 'lora', 'inter', 'merriweather'];
+
+const PATTERN_STYLES: PatternStyle[] = ['none', 'kiswah', 'girih', 'mihrab', 'seljuk'];
 
 export function SettingsPopover({
   open,
@@ -291,15 +300,30 @@ export function SettingsPopover({
             onClick={() => onChange({ showAyahStrip: !settings.showAyahStrip })}
           />
         </div>
+      </div>
 
-        <div className="setting-row">
-          <span>{ui.showPattern}</span>
-          <button
-            role="switch"
-            aria-checked={settings.showPattern}
-            className={`switch-btn ${settings.showPattern ? 'checked' : ''}`}
-            onClick={() => onChange({ showPattern: !settings.showPattern })}
-          />
+      {/* 6b. Selectable Background Tezhip Patterns */}
+      <div className="setting-col">
+        <span className="setting-heading">{ui.showPattern}</span>
+        <div className="pattern-grid">
+          {PATTERN_STYLES.map((style) => {
+            const activePattern: PatternStyle =
+              settings.patternStyle || (settings.showPattern ? 'girih' : 'none');
+            const isActive = activePattern === style;
+            return (
+              <button
+                key={style}
+                type="button"
+                className={`pattern-chip ${isActive ? 'active' : ''}`}
+                onClick={() =>
+                  onChange({ patternStyle: style, showPattern: style !== 'none' })
+                }
+              >
+                <span className={`pattern-thumb pattern-thumb-${style}`} aria-hidden="true" />
+                <span>{ui.patterns[style]}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

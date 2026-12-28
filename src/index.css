@@ -18,7 +18,8 @@
   --medallion-stroke: #c7a25a;
   --medallion-text: #e5cb94;
   --translit-bg: rgba(247, 244, 236, 0.045);
-  --pattern-opacity: 0.055;
+  --pattern-color: #d4b475;
+  --pattern-opacity: 0.06;
   --shadow-modal: 0 24px 64px rgba(3, 6, 14, 0.7);
   --font-scale: 1;
   --arabic-font: 'Scheherazade New', 'Amiri Quran', serif;
@@ -42,7 +43,8 @@
   --medallion-stroke: #dab260;
   --medallion-text: #f0d492;
   --translit-bg: rgba(218, 178, 96, 0.06);
-  --pattern-opacity: 0.065;
+  --pattern-color: #dab260;
+  --pattern-opacity: 0.07;
   --shadow-modal: 0 24px 68px rgba(0, 0, 0, 0.88);
 }
 
@@ -163,7 +165,8 @@
   --medallion-stroke: #9a6510;
   --medallion-text: #7a4e09;
   --translit-bg: rgba(34, 28, 19, 0.04);
-  --pattern-opacity: 0.065;
+  --pattern-color: #8c6424;
+  --pattern-opacity: 0.075;
   --shadow-modal: 0 24px 60px rgba(27, 25, 22, 0.16);
 }
 
@@ -184,7 +187,8 @@
   --medallion-stroke: #0f7652;
   --medallion-text: #0b5a3e;
   --translit-bg: rgba(17, 19, 23, 0.04);
-  --pattern-opacity: 0.055;
+  --pattern-color: #6b7280;
+  --pattern-opacity: 0.065;
   --shadow-modal: 0 24px 60px rgba(17, 19, 23, 0.12);
 }
 
@@ -247,7 +251,8 @@
 }
 
 /* Pattern visibility toggle */
-[data-pattern='off'] {
+[data-pattern='off'],
+[data-pattern='none'] {
   --pattern-opacity: 0;
 }
 
@@ -355,21 +360,163 @@ input:focus-visible {
     env(safe-area-inset-left);
 }
 
-/* Optional seamless Ottoman / Andalusian Girih geometric lattice (OFF by default) */
+/* Selectable seamless Islamic background tezhip patterns (theme-tinted via CSS mask, OFF by default) */
+:root {
+  --pat-kiswah: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.95' d='M0 30L60 0L120 30M0 90L60 60L120 90'/%3E%3Cpath stroke-width='0.55' stroke-opacity='0.65' d='M0 38L60 8L120 38M0 98L60 68L120 98'/%3E%3Cpath stroke-width='0.8' d='M60 22L78 40L60 58L42 40ZM0 82L18 100L0 118M120 82L102 100L120 118'/%3E%3Cpath stroke-width='0.55' stroke-opacity='0.75' d='M60 30L70 40L60 50L50 40ZM0 90L10 100L0 110M120 90L110 100L120 110'/%3E%3Ccircle cx='60' cy='40' r='2.4' fill='%23000' stroke='none'/%3E%3Ccircle cx='0' cy='100' r='2.4' fill='%23000' stroke='none'/%3E%3Ccircle cx='120' cy='100' r='2.4' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --pat-girih: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.8' d='M45 24L75 24L96 45L96 75L75 96L45 96L24 75L24 45Z'/%3E%3Cpath stroke-width='0.8' d='M45 24L60 0L75 24M45 96L60 120L75 96M24 45L0 60L24 75M96 45L120 60L96 75'/%3E%3Cpath stroke-width='0.8' d='M0 24L15 15L24 0M96 0L105 15L120 24M120 96L105 105L96 120M24 120L15 105L0 96'/%3E%3Cpath stroke-width='0.6' stroke-opacity='0.72' d='M24 45L0 24M45 24L24 0M75 24L96 0M96 45L120 24M96 75L120 96M75 96L96 120M45 96L24 120M24 75L0 96'/%3E%3Cpath stroke-width='0.65' stroke-opacity='0.85' d='M60 38L65.2 47.5L75.6 44.4L72.5 54.8L82 60L72.5 65.2L75.6 75.6L65.2 72.5L60 82L54.8 72.5L44.4 75.6L47.5 65.2L38 60L47.5 54.8L44.4 44.4L54.8 47.5Z'/%3E%3Ccircle cx='60' cy='60' r='5' stroke-width='0.6' stroke-opacity='0.7'/%3E%3C/g%3E%3C/svg%3E");
+  --pat-mihrab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='128' viewBox='0 0 96 128'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.95' d='M0 64C0 36 28 24 48 0C68 24 96 36 96 64C96 92 68 104 48 128C28 104 0 92 0 64Z'/%3E%3Cpath stroke-width='0.55' stroke-opacity='0.68' d='M8 64C8 41 31 30 48 10C65 30 88 41 88 64C88 87 65 98 48 118C31 98 8 87 8 64Z'/%3E%3Cpath stroke-width='0.95' d='M0 0C20 24 48 36 48 64C48 92 20 104 0 128M96 0C76 24 48 36 48 64C48 92 76 104 96 128'/%3E%3Ccircle cx='48' cy='64' r='4.2' stroke-width='0.7'/%3E%3Ccircle cx='0' cy='0' r='3.2' stroke-width='0.65'/%3E%3Ccircle cx='96' cy='0' r='3.2' stroke-width='0.65'/%3E%3Ccircle cx='0' cy='128' r='3.2' stroke-width='0.65'/%3E%3Ccircle cx='96' cy='128' r='3.2' stroke-width='0.65'/%3E%3C/g%3E%3C/svg%3E");
+  --pat-seljuk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='36' y='36' width='48' height='48' stroke-width='0.9'/%3E%3Crect x='36' y='36' width='48' height='48' transform='rotate(45 60 60)' stroke-width='0.9'/%3E%3Crect x='44' y='44' width='32' height='32' stroke-width='0.55' stroke-opacity='0.65'/%3E%3Crect x='44' y='44' width='32' height='32' transform='rotate(45 60 60)' stroke-width='0.55' stroke-opacity='0.65'/%3E%3Cpath stroke-width='0.85' d='M0 24H24V0M96 0V24H120M120 96H96V120M24 120V96H0'/%3E%3Cpath stroke-width='0.8' d='M0 34L34 0M86 0L120 34M120 86L86 120M34 120L0 86'/%3E%3Ccircle cx='60' cy='60' r='5.5' stroke-width='0.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .app-shell::before {
   content: '';
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   pointer-events: none;
   opacity: var(--pattern-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d4b475' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.65' d='M45 24L75 24L96 45L96 75L75 96L45 96L24 75L24 45Z'/%3E%3Cpath stroke-width='0.65' d='M45 24L60 0L75 24M45 96L60 120L75 96M24 45L0 60L24 75M96 45L120 60L96 75'/%3E%3Cpath stroke-width='0.65' d='M0 24L15 15L24 0M96 0L105 15L120 24M120 96L105 105L96 120M24 120L15 105L0 96'/%3E%3Cpath stroke-width='0.5' stroke-opacity='0.72' d='M24 45L0 24M45 24L24 0M75 24L96 0M96 45L120 24M96 75L120 96M75 96L96 120M45 96L24 120M24 75L0 96'/%3E%3Cpath stroke-width='0.5' stroke-opacity='0.8' d='M60 38L65.2 47.5L75.6 44.4L72.5 54.8L82 60L72.5 65.2L75.6 75.6L65.2 72.5L60 82L54.8 72.5L44.4 75.6L47.5 65.2L38 60L47.5 54.8L44.4 44.4L54.8 47.5Z'/%3E%3Ccircle cx='60' cy='60' r='5' stroke-width='0.5' stroke-opacity='0.65'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 120px 120px;
+  background-color: var(--pattern-color, #d4b475);
+  -webkit-mask-image: var(--pat-girih);
+  mask-image: var(--pat-girih);
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
   z-index: 0;
+  transition: opacity 220ms ease;
 }
 
-[data-theme='mushaf'] .app-shell::before,
-[data-theme='ivory'] .app-shell::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%238c6424' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.65' d='M45 24L75 24L96 45L96 75L75 96L45 96L24 75L24 45Z'/%3E%3Cpath stroke-width='0.65' d='M45 24L60 0L75 24M45 96L60 120L75 96M24 45L0 60L24 75M96 45L120 60L96 75'/%3E%3Cpath stroke-width='0.65' d='M0 24L15 15L24 0M96 0L105 15L120 24M120 96L105 105L96 120M24 120L15 105L0 96'/%3E%3Cpath stroke-width='0.5' stroke-opacity='0.72' d='M24 45L0 24M45 24L24 0M75 24L96 0M96 45L120 24M96 75L120 96M75 96L96 120M45 96L24 120M24 75L0 96'/%3E%3Cpath stroke-width='0.5' stroke-opacity='0.8' d='M60 38L65.2 47.5L75.6 44.4L72.5 54.8L82 60L72.5 65.2L75.6 75.6L65.2 72.5L60 82L54.8 72.5L44.4 75.6L47.5 65.2L38 60L47.5 54.8L44.4 44.4L54.8 47.5Z'/%3E%3Ccircle cx='60' cy='60' r='5' stroke-width='0.5' stroke-opacity='0.65'/%3E%3C/g%3E%3C/svg%3E");
+[data-pattern='kiswah'] .app-shell::before {
+  -webkit-mask-image: var(--pat-kiswah);
+  mask-image: var(--pat-kiswah);
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
+}
+
+[data-pattern='girih'] .app-shell::before,
+[data-pattern='on'] .app-shell::before {
+  -webkit-mask-image: var(--pat-girih);
+  mask-image: var(--pat-girih);
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
+}
+
+[data-pattern='mihrab'] .app-shell::before {
+  -webkit-mask-image: var(--pat-mihrab);
+  mask-image: var(--pat-mihrab);
+  -webkit-mask-size: 96px 128px;
+  mask-size: 96px 128px;
+}
+
+[data-pattern='seljuk'] .app-shell::before {
+  -webkit-mask-image: var(--pat-seljuk);
+  mask-image: var(--pat-seljuk);
+  -webkit-mask-size: 120px 120px;
+  mask-size: 120px 120px;
+}
+
+/* Settings Pattern Picker Swatches */
+.pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pattern-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.pattern-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.pattern-chip.active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pattern-thumb {
+  position: relative;
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pattern-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--pattern-color, var(--accent));
+  opacity: 0.55;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.pattern-thumb-none::after {
+  display: none;
+}
+
+.pattern-thumb-none::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--text-muted);
+  opacity: 0.45;
+  transform: rotate(-22deg);
+}
+
+.pattern-thumb-kiswah::after {
+  -webkit-mask-image: var(--pat-kiswah);
+  mask-image: var(--pat-kiswah);
+  -webkit-mask-size: 34px 34px;
+  mask-size: 34px 34px;
+}
+
+.pattern-thumb-girih::after {
+  -webkit-mask-image: var(--pat-girih);
+  mask-image: var(--pat-girih);
+  -webkit-mask-size: 30px 30px;
+  mask-size: 30px 30px;
+}
+
+.pattern-thumb-mihrab::after {
+  -webkit-mask-image: var(--pat-mihrab);
+  mask-image: var(--pat-mihrab);
+  -webkit-mask-size: 26px 34px;
+  mask-size: 26px 34px;
+}
+
+.pattern-thumb-seljuk::after {
+  -webkit-mask-image: var(--pat-seljuk);
+  mask-image: var(--pat-seljuk);
+  -webkit-mask-size: 30px 30px;
+  mask-size: 30px 30px;
 }
 
 /* Top bar — clean floating pills directly on canvas, zero heavy slab */
