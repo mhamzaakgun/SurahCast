@@ -118,6 +118,7 @@ self.addEventListener('fetch', (event) => {
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/assets/') ||
       url.pathname.startsWith('/fonts/') ||
+      url.pathname.startsWith('/patterns/') ||
       url.pathname.endsWith('.woff2') ||
       url.pathname.endsWith('.png') ||
       url.pathname.endsWith('.svg') ||

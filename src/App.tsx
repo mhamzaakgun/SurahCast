@@ -1487,10 +1487,33 @@ export function App() {
   }, [isPlaying, togglePlay, jumpToVerse]);
 
   const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    const activeFs = doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (!activeFs) {
+      if (typeof root.requestFullscreen === 'function') {
+        root.requestFullscreen().catch(() => setAmbientMode((prev) => !prev));
+      } else if (typeof root.webkitRequestFullscreen === 'function') {
+        try {
+          root.webkitRequestFullscreen();
+        } catch {
+          setAmbientMode((prev) => !prev);
+        }
+      } else {
+        // Fallback on iOS Safari where Document Fullscreen API is unavailable
+        setAmbientMode((prev) => !prev);
+      }
     } else {
-      document.exitFullscreen?.().catch(() => {});
+      if (typeof doc.exitFullscreen === 'function') {
+        doc.exitFullscreen().catch(() => {});
+      } else if (typeof doc.webkitExitFullscreen === 'function') {
+        doc.webkitExitFullscreen();
+      }
     }
   }, []);
 
@@ -2256,7 +2279,7 @@ export function App() {
               <Cast size={16} />
             </button>
             <button
-              className="ctrl-btn mobile-hide-ctrl"
+              className="ctrl-btn"
               onClick={toggleFullscreen}
               title={ui.fullscreen}
               aria-label={ui.fullscreen}

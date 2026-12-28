@@ -382,9 +382,9 @@ const EN_STRINGS: UiStrings = {
   patterns: {
     none: 'Off',
     kiswah: 'Kaaba',
-    girih: 'Girih',
-    mihrab: 'Mihrab',
-    seljuk: 'Seljuk'
+    tezhip: 'Tezhip',
+    andalus: 'Andalus',
+    girih: 'Girih'
   },
   accents: {
     gold: 'Gold',
@@ -615,9 +615,9 @@ const TR_STRINGS: UiStrings = {
   patterns: {
     none: 'Kapalı',
     kiswah: 'Kâbe',
-    girih: 'Girih',
-    mihrab: 'Mihrap',
-    seljuk: 'Selçuklu'
+    tezhip: 'Tezhip',
+    andalus: 'Endülüs',
+    girih: 'Girih'
   },
   accents: {
     gold: 'Altın',
@@ -824,9 +824,9 @@ const AR_STRINGS: UiStrings = {
   patterns: {
     none: 'إيقاف',
     kiswah: 'الكعبة',
-    girih: 'زخرفة هندسية',
-    mihrab: 'محراب',
-    seljuk: 'سلجوقي'
+    tezhip: 'تذهيب',
+    andalus: 'أندلسي',
+    girih: 'زخرفة'
   },
   accents: {
     gold: 'ذهبي',

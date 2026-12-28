@@ -57,7 +57,7 @@ const ARABIC_FONT_KEYS: ArabicFontKey[] = [
 
 const MEAL_FONT_KEYS: MealFontKey[] = ['jakarta', 'lora', 'inter', 'merriweather'];
 
-const PATTERN_STYLES: PatternStyle[] = ['none', 'kiswah', 'girih', 'mihrab', 'seljuk'];
+const PATTERN_STYLES: PatternStyle[] = ['none', 'kiswah', 'tezhip', 'andalus', 'girih'];
 
 export function SettingsPopover({
   open,
@@ -307,8 +307,13 @@ export function SettingsPopover({
         <span className="setting-heading">{ui.showPattern}</span>
         <div className="pattern-grid">
           {PATTERN_STYLES.map((style) => {
+            const rawPattern = settings.patternStyle;
             const activePattern: PatternStyle =
-              settings.patternStyle || (settings.showPattern ? 'girih' : 'none');
+              rawPattern && PATTERN_STYLES.includes(rawPattern)
+                ? rawPattern
+                : settings.showPattern
+                  ? 'girih'
+                  : 'none';
             const isActive = activePattern === style;
             return (
               <button
