@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'surahcast-shell-v3';
-const DATA_CACHE = 'surahcast-data-v2';
+const SHELL_CACHE = 'surahcast-shell-v4';
+const DATA_CACHE = 'surahcast-data-v3';
 const OFFLINE_CACHE = 'surahcast-offline-v1';
 
 const SHELL_URLS = [
@@ -139,7 +139,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Same-origin /data/* JSON files: Cache-first with background refresh
+  // 3a. Catalog JSONs (/data/reciters.json, /data/chapters.json): Network-first so new reciters appear immediately
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname === '/data/reciters.json' || url.pathname === '/data/chapters.json')
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(DATA_CACHE).then((c) => c.put(request.url, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => findInCaches(request))
+    );
+    return;
+  }
+
+  // 3b. Same-origin /data/* JSON files: Cache-first with background refresh
   if (url.origin === self.location.origin && url.pathname.startsWith('/data/')) {
     event.respondWith(
       findInCaches(request).then((cached) => {

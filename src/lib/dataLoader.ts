@@ -253,12 +253,17 @@ export async function loadReciters(): Promise<ReciterInfo[]> {
 
   recitersInflight = (async () => {
     try {
-      const local = await fetchJsonWithTimeout<ReciterInfo[]>('/data/reciters.json', 8000);
+      const local = await fetchJsonWithTimeout<ReciterInfo[]>('/data/reciters.json?v=53', 8000);
       if (Array.isArray(local) && local.length > 0) {
         recitersCache.data = local;
         return local;
       }
     } catch (err) {
+      const legacyCached = await readCachedJson<ReciterInfo[]>('/data/reciters.json');
+      if (Array.isArray(legacyCached) && legacyCached.length > 0) {
+        recitersCache.data = legacyCached;
+        return legacyCached;
+      }
       console.warn('Reciters catalog fallback used:', err);
     }
     recitersCache.data = FALLBACK_RECITERS;

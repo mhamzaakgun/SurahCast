@@ -12,6 +12,7 @@ import {
   Minimize2,
   Moon,
   Pause,
+  PictureInPicture2,
   Play,
   Repeat,
   Share2,
@@ -92,6 +93,7 @@ import { AmbientOverlay } from './components/AmbientOverlay';
 import { CastPopover } from './components/CastPopover';
 import { AboutModal } from './components/AboutModal';
 import { ScreenWakeLockController, triggerNativeCast } from './lib/castManager';
+import { DesktopMiniPlayer, type MiniPlayerState } from './lib/miniPlayer';
 import {
   clearAllOfflineCache,
   getOfflineUsageMb,
@@ -142,6 +144,20 @@ const DEFAULT_SETTINGS: AppSettings = {
   syncOffsetMs: 0
 };
 
+function getMiniAccentHex(accent: AppSettings['accent'], theme: ThemeMode): string {
+  if (theme === 'mushaf' || theme === 'ivory') {
+    if (accent === 'emerald') return '#0f7652';
+    if (accent === 'sky') return '#0e6ba8';
+    if (accent === 'amber') return '#b45309';
+    return '#9a6510';
+  }
+  if (theme === 'kiswah' && accent === 'gold') return '#dab260';
+  if (accent === 'emerald') return '#7bbf9e';
+  if (accent === 'sky') return '#88bbd6';
+  if (accent === 'amber') return '#d89f72';
+  return '#d4b475';
+}
+
 function readInitialSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -150,6 +166,10 @@ function readInitialSettings(): AppSettings {
     const parsed: AppSettings = { ...DEFAULT_SETTINGS, ...rawObj };
     if (!rawObj.patternStyle) {
       parsed.patternStyle = parsed.showPattern ? 'girih' : 'none';
+    }
+    if ((parsed.patternStyle as unknown) === 'andalus' || (parsed.patternStyle as unknown) === 'frame') {
+      parsed.patternStyle = 'none';
+      parsed.showPattern = false;
     }
     if ((parsed.repeatCount as unknown) === 0) parsed.repeatCount = 'surah';
     return parsed;
@@ -220,6 +240,7 @@ export function App() {
   const [reportOpen, setReportOpen] = useState<boolean>(false);
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
   const [ambientMode, setAmbientMode] = useState<boolean>(false);
+  const [miniPlayerOpen, setMiniPlayerOpen] = useState<boolean>(false);
   const [castMenuOpen, setCastMenuOpen] = useState<boolean>(false);
   const [castStatusMsg, setCastStatusMsg] = useState<string | null>(null);
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
@@ -234,6 +255,10 @@ export function App() {
   );
   const [offlineUsageMb, setOfflineUsageMb] = useState<number | null>(null);
   const wakeLockRef = useRef<ScreenWakeLockController | null>(null);
+  const miniPlayerRef = useRef<DesktopMiniPlayer | null>(null);
+  const miniTogglePlayRef = useRef<() => void>(() => {});
+  const miniJumpVerseRef = useRef<(idx: number) => void>(() => {});
+  const miniWordClickRef = useRef<(pos: number) => void>(() => {});
   const [tourOpen, setTourOpen] = useState<boolean>(() => {
     try {
       return !localStorage.getItem(TOUR_SEEN_KEY);
@@ -579,6 +604,7 @@ export function App() {
         node.classList.toggle('is-active', isActive);
         node.classList.toggle('is-spoken', isSpoken);
       });
+      miniPlayerRef.current?.updateHighlight(activeWordPos);
     },
     []
   );
@@ -1885,6 +1911,104 @@ export function App() {
 
   const activeMeal = activeVerse ? translationMap[activeVerse.verseNumber] || '' : '';
   const activeTranslit = activeVerse ? translitMap[activeVerse.verseNumber] || '' : '';
+
+  miniTogglePlayRef.current = togglePlay;
+  miniJumpVerseRef.current = (idx: number) => jumpToVerse(idx, isPlaying);
+  miniWordClickRef.current = handleWordClick;
+
+  const buildMiniPlayerState = useCallback((): MiniPlayerState => {
+    const safeChunkIdx = Math.min(activeChunkIndex, Math.max(0, activeChunks.length - 1));
+    const chunkWords = activeChunks[safeChunkIdx]?.words || activeVerse?.words || [];
+    const chunkMeal = settings.showTranslation
+      ? activeChunks.length > 1
+        ? getTranslationSliceForChunk(activeMeal, activeChunks, safeChunkIdx)
+        : activeMeal
+      : '';
+    const totalDur = durationMsRef.current || durationMs || 0;
+    const elapsed = elapsedMsRef.current || 0;
+    return {
+      theme: settings.theme,
+      accentHex: getMiniAccentHex(settings.accent, settings.theme),
+      surahLabel: currentChapter ? `${currentChapter.id}. ${currentSurahLabel}` : currentSurahLabel,
+      ayahLabel: ui.ayahNumberLabel(activeVerse?.verseNumber || 1),
+      reciterName: currentReciter.name,
+      words: chunkWords,
+      activeWordPos: lastAppliedWordRef.current,
+      highlightLafzatullah: settings.highlightLafzatullah !== false,
+      mealText: chunkMeal,
+      isRtlMeal: Boolean(currentTranslation.rtl),
+      isPlaying,
+      progressRatio: totalDur > 0 ? Math.min(1, Math.max(0, elapsed / totalDur)) : 0,
+      elapsedLabel: formatTime(elapsed),
+      durationLabel: formatTime(totalDur)
+    };
+  }, [
+    activeChunkIndex,
+    activeChunks,
+    activeVerse,
+    settings.showTranslation,
+    settings.theme,
+    settings.accent,
+    settings.highlightLafzatullah,
+    activeMeal,
+    durationMs,
+    currentChapter,
+    currentSurahLabel,
+    ui,
+    currentReciter.name,
+    currentTranslation.rtl,
+    isPlaying
+  ]);
+
+  const handleToggleMiniPlayer = useCallback(async () => {
+    if (!miniPlayerRef.current) {
+      miniPlayerRef.current = new DesktopMiniPlayer({
+        onTogglePlay: () => miniTogglePlayRef.current(),
+        onPrev: () => miniJumpVerseRef.current(activeVerseIdxRef.current - 1),
+        onNext: () => miniJumpVerseRef.current(activeVerseIdxRef.current + 1),
+        onWordClick: (pos) => miniWordClickRef.current(pos),
+        onClose: () => setMiniPlayerOpen(false)
+      });
+    }
+    if (miniPlayerRef.current.isOpen()) {
+      miniPlayerRef.current.close();
+      setMiniPlayerOpen(false);
+      return;
+    }
+    const opened = await miniPlayerRef.current.open(buildMiniPlayerState());
+    setMiniPlayerOpen(opened);
+  }, [buildMiniPlayerState]);
+
+  useEffect(() => {
+    if (!miniPlayerOpen) return;
+    miniPlayerRef.current?.render(buildMiniPlayerState());
+  }, [miniPlayerOpen, buildMiniPlayerState]);
+
+  useEffect(() => {
+    if (!miniPlayerOpen) return;
+    const id = window.setInterval(() => {
+      const mp = miniPlayerRef.current;
+      if (!mp || !mp.isOpen()) {
+        setMiniPlayerOpen(false);
+        return;
+      }
+      const totalDur = durationMsRef.current || 0;
+      const elapsed = elapsedMsRef.current || 0;
+      mp.updateProgress(
+        totalDur > 0 ? Math.min(1, Math.max(0, elapsed / totalDur)) : 0,
+        formatTime(elapsed),
+        formatTime(totalDur)
+      );
+    }, 450);
+    return () => window.clearInterval(id);
+  }, [miniPlayerOpen]);
+
+  useEffect(() => {
+    return () => {
+      miniPlayerRef.current?.close();
+    };
+  }, []);
+
   const repeatLabel =
     settings.repeatCount === 'surah'
       ? ui.repeatBadgeSurah
@@ -2265,6 +2389,17 @@ export function App() {
             </div>
             <button className="ctrl-btn" onClick={cycleSpeed} title={ui.speed}>
               {settings.playbackRate}x
+            </button>
+            <button
+              className={`ctrl-btn mobile-hide-ctrl ${miniPlayerOpen ? 'is-on' : ''}`}
+              onClick={() => {
+                void handleToggleMiniPlayer();
+              }}
+              title={ui.miniPlayer}
+              aria-label={ui.miniPlayer}
+              aria-pressed={miniPlayerOpen}
+            >
+              <PictureInPicture2 size={16} />
             </button>
             <button
               className={`ctrl-btn ${ambientMode || castMenuOpen ? 'is-on' : ''}`}

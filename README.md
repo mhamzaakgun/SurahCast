@@ -12,18 +12,18 @@
   <a href="#türkçe-özet">Türkçe Özet</a>
 </p>
 
-**SurahCast** is a calm, zero-ad, distraction-free web & PWA Quran player featuring **46 reciters with 100% word-by-word millisecond synchronization**, **62 translations across 46 languages**, **offline PWA listening**, **Ambient / TV Cinema Mode**, **8 matte eye-friendly themes** (including Kaaba Kiswah & Mushaf Parchment), **classic Mushaf crimson sacred-word highlighting**, and **16:9 HD Verse Share Cards**.
+**SurahCast** is a calm, zero-ad, distraction-free web & PWA Quran player featuring **53 reciters with 100% word-by-word millisecond synchronization**, **62 translations across 46 languages**, **Desktop Always-on-Top Mini Player**, **offline PWA listening**, **Ambient / TV Cinema Mode**, **8 matte eye-friendly themes** (including Kaaba Kiswah & Mushaf Parchment), **classic Mushaf crimson sacred-word highlighting**, and **16:9 HD Verse Share Cards**.
 
 ---
 
 ## Features
 
-- **46 Reciters — 100% Word-by-Word Highlighting:** Every reciter in the catalog (`QDC`, `EveryAyah`, and `MP3Quran`) includes full-surah cumulative duration, gapless playback, click-any-word seeking, and 60fps millisecond word highlighting — including forced-aligned word timings for popular reciters (*Abdurrahman El Ussi, Islam Sobhi, Hazza Al-Balushi, Badr Al-Turki, Noreen Muhammad Siddiq, Ayman Sowaid*).
+- **53 Reciters — 100% Word-by-Word Highlighting:** Every reciter in the catalog (`QDC`, `EveryAyah`, and `MP3Quran`) includes full-surah cumulative duration, gapless playback, click-any-word seeking, and 60fps millisecond word highlighting — including popular reciters (*Yasser Al-Dosari, Abdurrahman El Ussi, Islam Sobhi, Hazza Al-Balushi, Haitham Al-Dukhin, Abdullah Kamel, Salman Al-Utaybi, Badr Al-Turki, Noreen Muhammad Siddiq, Abdulaziz Az-Zahrani*).
 - **62 Verified Translations Across 46 Languages + 10 Native UI Locales:** Full interface localization (Turkish, English, Arabic, German, French, Indonesian, Russian, Spanish, Urdu, Azerbaijani) and multi-language word-by-word hover meanings.
 - **8 Eye-Friendly Matte Themes & 6 Arabic Calligraphy Fonts:** *Kaaba (Kiswah), Pure Black (OLED), Midnight, Emerald, Espresso, Burgundy, Mushaf Parchment,* and *Ivory* — paired with *Scheherazade New, KFGQPC Uthman Taha, Me Quran, Amiri Quran, IndoPak Nastaleeq,* and *Noto Naskh Arabic*, plus separate Arabic & Translation size controls.
 - **Classic Mushaf Crimson Highlighting:** Traditional Mushaf crimson ink highlighting for *Lafzatullah* (`الله / لله / بالله / اللهم...`), *Rabb* (`رب / ربنا / ربي / ربكم...`), *Ar-Rahman* (`الرحمن`), and *Al-Quran* (`القرءان`) — toggleable in Settings.
 - **Offline PWA Cache:** Save any surah (audio + script + word timings + translation) directly into device Cache Storage with local `blob:` playback & HTTP `206 Partial Content` range seeking for uninterrupted offline listening.
-- **Ambient / TV Cinema Mode & Cast Ready:** Hides all UI chrome for TVs and second monitors, displaying centered synced verses, a live clock, Hijri + Gregorian date, Screen Wake Lock, Media Session lock-screen controls, and AirPlay/Chromecast audio picker support.
+- **Desktop Floating Mini Player & Ambient / TV Cinema Mode:** Pop out an always-on-top Document Picture-in-Picture desktop mini player with live word highlighting and controls while working in other apps, or switch to full-screen Ambient Mode with live clock, Hijri + Gregorian date, Screen Wake Lock, Media Session controls, and AirPlay/Chromecast audio picker support.
 - **Smart Long-Verse Chunking & Custom Queue:** Automatically splits long verses (such as *Al-Baqarah 2:282*) at natural Waqf pauses into calm 1–2 line screens, plus custom repeat playlists (e.g., *3× Ya-Sin + 5× Al-Ikhlas*), deep URL routing (`/2/255`), and 16:9 HD PNG Verse Card export.
 - **Responsive Mobile Portrait & Landscape:** Purpose-built layouts for both vertical phones (`390×844`) and rotated landscape phones (`844×390`, `667×375`) with drag-to-scroll ayah navigation.
 
@@ -74,9 +74,9 @@ Open `http://localhost:5173`.
 
 ## Türkçe Özet
 
-**SurahCast** ([quran.mha.social](https://quran.mha.social)), reklamsız, takipçisiz, **46 hafızın tamamında %100 kelime takipli** ve **46 dilde 62 mealli** açık kaynak Kur'an-ı Kerim dinleme uygulamasıdır.
+**SurahCast** ([quran.mha.social](https://quran.mha.social)), reklamsız, takipçisiz, **53 hafızın tamamında %100 kelime takipli** ve **46 dilde 62 mealli** açık kaynak Kur'an-ı Kerim dinleme uygulamasıdır.
 
-- **Öne çıkanlar:** Kâbe (Kisve-i Şerîfe) dâhil 8 mat tema, 6 Arapça hat, klasik Mushaf kırmızı vurgusu (*Allah, Rab, Rahmân, Kur'an*), çevrimdışı PWA dinleme, TV/ikinci ekran için saat & Hicri tarihli Ambient Modu, özel dinleme sırası (*3× Yâsîn + 5× İhlâs*), `/2/255` derin link desteği ve 16:9 HD ayet paylaşım kartı.
+- **Öne çıkanlar:** Kâbe (Kisve-i Şerîfe) dâhil 8 mat tema, 6 Arapça hat, klasik Mushaf kırmızı vurgusu (*Allah, Rab, Rahmân, Kur'an*), masaüstü üstte kalan mini oynatıcı, çevrimdışı PWA dinleme, TV/ikinci ekran için saat & Hicri tarihli Ambient Modu, özel dinleme sırası (*3× Yâsîn + 5× İhlâs*), `/2/255` derin link desteği ve 16:9 HD ayet paylaşım kartı.
 - **Katkı:** Hata bildirimi, yeni dil/çeviri veya yeni hafız kelime senkronu için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına göz atabilirsiniz.
 
 ---

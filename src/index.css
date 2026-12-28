@@ -364,7 +364,6 @@ input:focus-visible {
 :root {
   --pat-kiswah: url('/patterns/kiswah.png');
   --pat-tezhip: url('/patterns/tezhip.png');
-  --pat-andalus: url('/patterns/andalus.png');
   --pat-girih: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='0.8' d='M45 24L75 24L96 45L96 75L75 96L45 96L24 75L24 45Z'/%3E%3Cpath stroke-width='0.8' d='M45 24L60 0L75 24M45 96L60 120L75 96M24 45L0 60L24 75M96 45L120 60L96 75'/%3E%3Cpath stroke-width='0.8' d='M0 24L15 15L24 0M96 0L105 15L120 24M120 96L105 105L96 120M24 120L15 105L0 96'/%3E%3Cpath stroke-width='0.6' stroke-opacity='0.72' d='M24 45L0 24M45 24L24 0M75 24L96 0M96 45L120 24M96 75L120 96M75 96L96 120M45 96L24 120M24 75L0 96'/%3E%3Cpath stroke-width='0.65' stroke-opacity='0.85' d='M60 38L65.2 47.5L75.6 44.4L72.5 54.8L82 60L72.5 65.2L75.6 75.6L65.2 72.5L60 82L54.8 72.5L44.4 75.6L47.5 65.2L38 60L47.5 54.8L44.4 44.4L54.8 47.5Z'/%3E%3Ccircle cx='60' cy='60' r='5' stroke-width='0.6' stroke-opacity='0.7'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -405,14 +404,6 @@ input:focus-visible {
   opacity: calc(var(--pattern-opacity) * 1.55);
 }
 
-[data-pattern='andalus'] .app-shell::before {
-  -webkit-mask-image: var(--pat-andalus);
-  mask-image: var(--pat-andalus);
-  -webkit-mask-size: 300px 300px;
-  mask-size: 300px 300px;
-  opacity: calc(var(--pattern-opacity) * 0.92);
-}
-
 [data-pattern='girih'] .app-shell::before,
 [data-pattern='on'] .app-shell::before {
   -webkit-mask-image: var(--pat-girih);
@@ -424,7 +415,7 @@ input:focus-visible {
 /* Settings Pattern Picker Swatches */
 .pattern-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -508,14 +499,6 @@ input:focus-visible {
   -webkit-mask-size: 46px 46px;
   mask-size: 46px 46px;
   opacity: 0.82;
-}
-
-.pattern-thumb-andalus::after {
-  -webkit-mask-image: var(--pat-andalus);
-  mask-image: var(--pat-andalus);
-  -webkit-mask-size: 44px 44px;
-  mask-size: 44px 44px;
-  opacity: 0.65;
 }
 
 .pattern-thumb-girih::after {

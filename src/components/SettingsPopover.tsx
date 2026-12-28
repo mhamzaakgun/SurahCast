@@ -57,7 +57,7 @@ const ARABIC_FONT_KEYS: ArabicFontKey[] = [
 
 const MEAL_FONT_KEYS: MealFontKey[] = ['jakarta', 'lora', 'inter', 'merriweather'];
 
-const PATTERN_STYLES: PatternStyle[] = ['none', 'kiswah', 'tezhip', 'andalus', 'girih'];
+const PATTERN_STYLES: PatternStyle[] = ['none', 'kiswah', 'tezhip', 'girih'];
 
 export function SettingsPopover({
   open,

@@ -113,7 +113,7 @@ export type ArabicFontKey =
 
 export type MealFontKey = 'jakarta' | 'lora' | 'inter' | 'merriweather';
 
-export type PatternStyle = 'none' | 'kiswah' | 'tezhip' | 'andalus' | 'girih';
+export type PatternStyle = 'none' | 'kiswah' | 'tezhip' | 'girih';
 
 export interface QueueItem {
   id: string;

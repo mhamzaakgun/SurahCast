@@ -32,6 +32,7 @@ export interface UiStrings {
   speed: string;
   volume: string;
   fullscreen: string;
+  miniPlayer: string;
   themeLabel: string;
   themeCountLabel: string;
   accentLabel: string;
@@ -207,6 +208,7 @@ const EN_STRINGS: UiStrings = {
   speed: 'Playback speed',
   volume: 'Volume',
   fullscreen: 'Fullscreen',
+  miniPlayer: 'Desktop Mini Player (Always on Top)',
   themeLabel: 'Theme',
   themeCountLabel: 'Theme (8 Presets)',
   accentLabel: 'Word Highlight Color',
@@ -296,7 +298,7 @@ const EN_STRINGS: UiStrings = {
   tourReplayBtn: 'Replay Quick Tour',
   tourWelcomeTitle: 'Welcome to SurahCast',
   tourWelcomeBody:
-    '46 reciters with 100% word-by-word sync and 46 languages. Would you like a 20-second guided tour of where everything is?',
+    '53 reciters with 100% word-by-word sync and 46 languages. Would you like a 20-second guided tour of where everything is?',
   tourStartBtn: 'Start Quick Tour',
   tourSkipBtn: 'Skip for now',
   tourNextBtn: 'Next',
@@ -304,7 +306,7 @@ const EN_STRINGS: UiStrings = {
   tourDoneBtn: 'Got it',
   tourSteps: [
     {
-      title: 'Choose Reciter (46)',
+      title: 'Choose Reciter (53)',
       body: 'Every reciter supports 100% word-by-word highlighting. Tap the heart icon to pin your favorites to the top.'
     },
     {
@@ -360,7 +362,7 @@ const EN_STRINGS: UiStrings = {
   aboutSourceTextTitle: 'Quran Script & Word Meanings',
   aboutSourceTextDesc: 'Quran.com Foundation API & King Fahd Complex (KFGQPC Uthmanic Hafs).',
   aboutSourceAudioTitle: 'Recitations & Word-Sync',
-  aboutSourceAudioDesc: 'Quran.com CDN (QDC), EveryAyah.com, and MP3Quran.net — 46 reciters with 100% word-by-word alignment.',
+  aboutSourceAudioDesc: 'Quran.com CDN (QDC), EveryAyah.com, and MP3Quran.net — 53 reciters with 100% word-by-word alignment.',
   aboutSourceMealTitle: 'Translations & Tafsir',
   aboutSourceMealDesc: '62 verified translations across 46 languages via AlQuran.cloud & Quran Foundation.',
   aboutSourceFontsTitle: 'Calligraphy Fonts',
@@ -383,7 +385,6 @@ const EN_STRINGS: UiStrings = {
     none: 'Off',
     kiswah: 'Kaaba',
     tezhip: 'Tezhip',
-    andalus: 'Andalus',
     girih: 'Girih'
   },
   accents: {
@@ -441,6 +442,7 @@ const TR_STRINGS: UiStrings = {
   speed: 'Oynatma hızı',
   volume: 'Ses seviyesi',
   fullscreen: 'Tam ekran',
+  miniPlayer: 'Masaüstü Mini Oynatıcı (Üstte Kalan)',
   themeLabel: 'Tema',
   themeCountLabel: 'Tema (8 Tema)',
   accentLabel: 'Kelime Vurgu Rengi',
@@ -529,7 +531,7 @@ const TR_STRINGS: UiStrings = {
   tourReplayBtn: 'Tanıtım Turunu Tekrar Göster',
   tourWelcomeTitle: 'SurahCast’e Hoş Geldiniz',
   tourWelcomeBody:
-    '46 hafız ile %100 kelime takipli ve 46 dilde mealli Kur’an dinleme deneyimi. 20 saniyede neyin nerede olduğunu görmek ister misiniz?',
+    '53 hafız ile %100 kelime takipli ve 46 dilde mealli Kur’an dinleme deneyimi. 20 saniyede neyin nerede olduğunu görmek ister misiniz?',
   tourStartBtn: 'Kısa Turu Başlat',
   tourSkipBtn: 'Şimdilik Geç',
   tourNextBtn: 'İleri',
@@ -537,8 +539,8 @@ const TR_STRINGS: UiStrings = {
   tourDoneBtn: 'Başlayalım',
   tourSteps: [
     {
-      title: 'Hafız Seç (46 Hafız)',
-      body: '46 seçkin hafızın tamamı kelime takipli. Sevdiğin hafızları kalp ikonuyla favorilere ekleyip en üste sabitleyebilirsin.'
+      title: 'Hafız Seç (53 Hafız)',
+      body: '53 seçkin hafızın tamamı kelime takipli. Sevdiğin hafızları kalp ikonuyla favorilere ekleyip en üste sabitleyebilirsin.'
     },
     {
       title: 'Sure Seç & Dinleme Sırası',
@@ -593,7 +595,7 @@ const TR_STRINGS: UiStrings = {
   aboutSourceTextTitle: 'Mushaf Metni & Kelime Anlamları',
   aboutSourceTextDesc: 'Quran.com Foundation API ve Medine Mushafı (KFGQPC Uthmanic Hafs) hattı.',
   aboutSourceAudioTitle: 'Kıraat & Kelime Senkronizasyonu',
-  aboutSourceAudioDesc: 'Quran.com CDN (QDC), EveryAyah.com ve MP3Quran.net — 46 hafızın tamamında %100 kelime takibi.',
+  aboutSourceAudioDesc: 'Quran.com CDN (QDC), EveryAyah.com ve MP3Quran.net — 53 hafızın tamamında %100 kelime takibi.',
   aboutSourceMealTitle: 'Mealler & Tefsir',
   aboutSourceMealDesc: 'Elmalılı Hamdi Yazır, Diyanet İşleri, Diyanet Vakfı dahil 46 dilde 62 doğrulanmış meal.',
   aboutSourceFontsTitle: 'Arapça Hat & Yazı Tipleri',
@@ -616,7 +618,6 @@ const TR_STRINGS: UiStrings = {
     none: 'Kapalı',
     kiswah: 'Kâbe',
     tezhip: 'Tezhip',
-    andalus: 'Endülüs',
     girih: 'Girih'
   },
   accents: {
@@ -674,6 +675,7 @@ const AR_STRINGS: UiStrings = {
   speed: 'سرعة التلاوة',
   volume: 'مستوى الصوت',
   fullscreen: 'ملء الشاشة',
+  miniPlayer: 'المشغل المصغر (عائم)',
   themeLabel: 'المظهر',
   themeCountLabel: 'المظهر (8 ألوان)',
   accentLabel: 'لون تمييز الكلمة',
@@ -758,7 +760,7 @@ const AR_STRINGS: UiStrings = {
   tourReplayBtn: 'إعادة الجولة التعريفية',
   tourWelcomeTitle: 'مرحباً بك في SurahCast',
   tourWelcomeBody:
-    '46 قارئاً بتتبع فوري كلمة بكلمة و46 لغة. هل ترغب في جولة سريعة (20 ثانية) للتعرف على أماكن الأدوات؟',
+    '53 قارئاً بتتبع فوري كلمة بكلمة و46 لغة. هل ترغب في جولة سريعة (20 ثانية) للتعرف على أماكن الأدوات؟',
   tourStartBtn: 'ابدأ الجولة السريعة',
   tourSkipBtn: 'تخطي الآن',
   tourNextBtn: 'التالي',
@@ -766,7 +768,7 @@ const AR_STRINGS: UiStrings = {
   tourDoneBtn: 'لنبدأ',
   tourSteps: [
     {
-      title: 'اختر القارئ (46 قارئاً)',
+      title: 'اختر القارئ (53 قارئاً)',
       body: 'جميع القراء يدعمون التتبع كلمة بكلمة. اضغط على القلب لتثبيت قرائك المفضلين في الأعلى.'
     },
     {
@@ -825,7 +827,6 @@ const AR_STRINGS: UiStrings = {
     none: 'إيقاف',
     kiswah: 'الكعبة',
     tezhip: 'تذهيب',
-    andalus: 'أندلسي',
     girih: 'زخرفة'
   },
   accents: {

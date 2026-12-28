@@ -1,7 +1,7 @@
 {
   "name": "SurahCast — Word-by-Word Quran",
   "short_name": "SurahCast",
-  "description": "Listen to the Quran word-by-word with 46 reciters and 62 translations across 46 languages.",
+  "description": "Listen to the Quran word-by-word with 53 reciters and 62 translations across 46 languages.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
