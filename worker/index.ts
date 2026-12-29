@@ -399,7 +399,8 @@ export default {
 
     // Dynamic Edge SEO injection for HTML routes (/, /36, /2/255, etc.)
     if ((request.method === 'GET' || request.method === 'HEAD') && !isStaticAssetPath(url.pathname)) {
-      const assetRes = await env.ASSETS.fetch(request);
+      const indexReq = new Request(new URL('/index.html', url.origin), { method: 'GET' });
+      const assetRes = await env.ASSETS.fetch(indexReq);
       const ct = assetRes.headers.get('content-type') || '';
       if (ct.includes('text/html')) {
         const html = await assetRes.text();
@@ -409,7 +410,7 @@ export default {
         headers.set('content-type', 'text/html; charset=utf-8');
         headers.set('cache-control', 'public, max-age=300');
         return new Response(request.method === 'HEAD' ? null : rewritten, {
-          status: assetRes.status,
+          status: 200,
           headers
         });
       }
