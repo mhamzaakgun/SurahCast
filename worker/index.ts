@@ -1,3 +1,5 @@
+import { CHAPTERS_SEO, type ChapterSeoTuple } from './chaptersMeta';
+
 interface D1PreparedStatementLike {
   bind: (...values: unknown[]) => D1PreparedStatementLike;
   run: () => Promise<{ success: boolean }>;
@@ -53,6 +55,206 @@ function jsonResponse(body: unknown, status = 200): Response {
       'cache-control': 'no-store'
     }
   });
+}
+
+const SITE_ORIGIN = 'https://quran.mha.social';
+
+const LANDMARK_AYAHS: Record<string, { labelTr: string; labelEn: string }> = {
+  '2:255': { labelTr: 'Âyetel Kürsî', labelEn: 'Ayat al-Kursi' },
+  '2:285': { labelTr: 'Âmenerrasûlü', labelEn: 'Amanar-Rasulu' },
+  '2:286': { labelTr: 'Âmenerrasûlü', labelEn: 'Amanar-Rasulu' }
+};
+
+function escapeHtmlAttr(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function findChapterSeo(id: number): ChapterSeoTuple | null {
+  if (!Number.isInteger(id) || id < 1 || id > 114) return null;
+  return CHAPTERS_SEO[id - 1] ?? null;
+}
+
+function buildPageSeo(pathname: string): {
+  title: string;
+  description: string;
+  canonical: string;
+  jsonLd: string;
+  noscriptHtml: string;
+} {
+  const segs = pathname.split('/').filter(Boolean);
+  const rawSurah = segs.length >= 1 && /^\d{1,3}$/.test(segs[0]) ? Number(segs[0]) : null;
+  const rawAyah = segs.length >= 2 && /^\d{1,3}$/.test(segs[1]) ? Number(segs[1]) : null;
+  const ch = rawSurah ? findChapterSeo(rawSurah) : null;
+
+  const popularLinks = [
+    [1, 'Fâtiha'],
+    [2, 'Bakara'],
+    [18, 'Kehf'],
+    [23, 'Mü’minûn'],
+    [36, 'Yâsîn'],
+    [48, 'Fetih'],
+    [55, 'Rahmân'],
+    [56, 'Vâkıa'],
+    [67, 'Mülk'],
+    [112, 'İhlâs']
+  ] as const;
+
+  if (!ch) {
+    const title = 'SurahCast — Kelime Takipli Kur’an Dinle | 53 Hafız & 46 Dil Mealli';
+    const description =
+      '53 seçkin hafız ile %100 kelime takipli Kur’an-ı Kerim dinle. Elmalılı Hamdi, Diyanet ve 46 dilde 62 doğrulanmış meal, reklamsız, çevrimdışı PWA ve Ambient TV modu.';
+    const canonical = `${SITE_ORIGIN}/`;
+    const schema = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebSite',
+          name: 'SurahCast',
+          url: canonical,
+          inLanguage: ['tr', 'en', 'ar']
+        },
+        {
+          '@type': 'WebApplication',
+          name: 'SurahCast — Kelime Takipli Kur’an Dinleme',
+          url: canonical,
+          applicationCategory: 'MultimediaApplication',
+          operatingSystem: 'All',
+          isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          description
+        }
+      ]
+    };
+    const navHtml = popularLinks
+      .map(([id, name]) => `<a href="/${id}">${id}. ${name} Suresi</a>`)
+      .join(' · ');
+    const noscriptHtml = `<noscript><main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlText(title)}</h1><p>${escapeHtmlText(description)}</p><nav aria-label="Popüler Sureler">${navHtml} · <a href="/2/255">Âyetel Kürsî (2:255)</a></nav></main></noscript>`;
+    return { title, description, canonical, jsonLd: JSON.stringify(schema), noscriptHtml };
+  }
+
+  const [id, nameTr, nameSimple, nameArabic, versesCount] = ch;
+  const ayah =
+    rawAyah !== null && rawAyah >= 1 && rawAyah <= versesCount ? rawAyah : null;
+  const landmark = ayah ? LANDMARK_AYAHS[`${id}:${ayah}`] : undefined;
+  const canonical = ayah ? `${SITE_ORIGIN}/${id}/${ayah}` : `${SITE_ORIGIN}/${id}`;
+
+  const title = ayah
+    ? landmark
+      ? `${nameTr} Suresi ${ayah}. Ayet (${landmark.labelTr} · ${id}:${ayah}) — Kelime Takipli Dinle | SurahCast`
+      : `${nameTr} Suresi ${ayah}. Ayet (${nameSimple} ${id}:${ayah}) — Kelime Takipli & Mealli | SurahCast`
+    : `${nameTr} Suresi Dinle (${id}. Sure · ${nameSimple} · ${nameArabic}) — Kelime Takipli & Mealli | SurahCast`;
+
+  const description = ayah
+    ? `${nameTr} Suresi ${ayah}. ayeti${landmark ? ` (${landmark.labelTr})` : ''} 53 hafızdan %100 kelime takipli dinle; Elmalılı Hamdi, Diyanet ve 46 dilde 62 mealle oku.`
+    : `${id}. ${nameTr} Suresi (${nameSimple} · ${versesCount} ayet) 53 hafızdan %100 kelime takipli dinle; Elmalılı Hamdi, Diyanet ve 46 dilde mealli, reklamsız Kur’an okuyucu.`;
+
+  const breadcrumbs: Array<Record<string, unknown>> = [
+    { '@type': 'ListItem', position: 1, name: 'SurahCast', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: `${id}. ${nameTr} Suresi`, item: `${SITE_ORIGIN}/${id}` }
+  ];
+  if (ayah) {
+    breadcrumbs.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: `${ayah}. Ayet`,
+      item: canonical
+    });
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        name: title,
+        url: canonical,
+        description,
+        inLanguage: ['tr', 'ar', 'en']
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs
+      }
+    ]
+  };
+
+  const prevCh = findChapterSeo(id - 1);
+  const nextCh = findChapterSeo(id + 1);
+  const relLinks = [
+    '<a href="/">Ana Sayfa</a>',
+    prevCh ? `<a href="/${prevCh[0]}">← ${prevCh[0]}. ${prevCh[1]} Suresi</a>` : '',
+    nextCh ? `<a href="/${nextCh[0]}">${nextCh[0]}. ${nextCh[1]} Suresi →</a>` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const noscriptHtml = `<noscript><main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlText(title)}</h1><p>${escapeHtmlText(description)}</p><nav>${relLinks}</nav></main></noscript>`;
+  return { title, description, canonical, jsonLd: JSON.stringify(schema), noscriptHtml };
+}
+
+function isStaticAssetPath(pathname: string): boolean {
+  if (
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/data/') ||
+    pathname.startsWith('/fonts/') ||
+    pathname.startsWith('/patterns/')
+  ) {
+    return true;
+  }
+  return /\.[a-z0-9]{2,12}$/i.test(pathname);
+}
+
+function rewriteSeoHtml(html: string, pathname: string): string {
+  const seo = buildPageSeo(pathname);
+  const safeTitle = escapeHtmlText(seo.title);
+  const safeTitleAttr = escapeHtmlAttr(seo.title);
+  const safeDescAttr = escapeHtmlAttr(seo.description);
+  const safeCanonAttr = escapeHtmlAttr(seo.canonical);
+  const safeJsonLd = seo.jsonLd.replace(/<\/script/gi, '<\\/script');
+
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="description" content="${safeDescAttr}" />`
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${safeCanonAttr}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:title" content="${safeTitleAttr}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:description" content="${safeDescAttr}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:title" content="${safeTitleAttr}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:description" content="${safeDescAttr}" />`
+    )
+    .replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="canonical" href="${safeCanonAttr}" />`
+    )
+    .replace(
+      '</head>',
+      `  <script type="application/ld+json">${safeJsonLd}</script>\n  </head>`
+    )
+    .replace('<div id="root"></div>', `<div id="root"></div>\n    ${seo.noscriptHtml}`);
 }
 
 export default {
@@ -185,6 +387,33 @@ export default {
         console.error('Failed to store report in D1:', err);
         return jsonResponse({ ok: false, error: 'Unable to save report' }, 500);
       }
+    }
+
+    // Serve robots.txt and sitemap.xml cleanly with explicit cache headers
+    if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+      const assetRes = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetRes.headers);
+      headers.set('cache-control', 'public, max-age=3600');
+      return new Response(assetRes.body, { status: assetRes.status, headers });
+    }
+
+    // Dynamic Edge SEO injection for HTML routes (/, /36, /2/255, etc.)
+    if ((request.method === 'GET' || request.method === 'HEAD') && !isStaticAssetPath(url.pathname)) {
+      const assetRes = await env.ASSETS.fetch(request);
+      const ct = assetRes.headers.get('content-type') || '';
+      if (ct.includes('text/html')) {
+        const html = await assetRes.text();
+        const rewritten = rewriteSeoHtml(html, url.pathname);
+        const headers = new Headers(assetRes.headers);
+        headers.delete('content-length');
+        headers.set('content-type', 'text/html; charset=utf-8');
+        headers.set('cache-control', 'public, max-age=300');
+        return new Response(request.method === 'HEAD' ? null : rewritten, {
+          status: assetRes.status,
+          headers
+        });
+      }
+      return assetRes;
     }
 
     return env.ASSETS.fetch(request);

@@ -90,7 +90,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (!url.protocol.startsWith('http')) return;
-  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/api/') ||
+      url.pathname === '/robots.txt' ||
+      url.pathname === '/sitemap.xml')
+  ) {
+    return;
+  }
 
   // 1. HTML navigations (including deep links like /2/255 or /77/4?reciter=mp3q-225):
   // Network-first, fallback to cached shell "/" so offline reloads work cleanly!
