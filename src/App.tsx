@@ -2207,6 +2207,47 @@ export function App() {
             >
               {ui.retry}
             </button>
+            {!isOnline && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 8,
+                  marginTop: 8
+                }}
+              >
+                {offlineRecords.map((rec) => (
+                  <button
+                    key={rec.key}
+                    className="pill-btn"
+                    onClick={() => {
+                      setAudioError(null);
+                      shouldAutoPlayRef.current = false;
+                      pendingStartVerseRef.current = 0;
+                      setReciterId(rec.reciterId);
+                      setChapterId(rec.chapterId);
+                    }}
+                  >
+                    {rec.chapterId}. {rec.surahName} · {rec.reciterName}
+                  </button>
+                ))}
+                {chapterId !== 36 && (
+                  <button
+                    className="pill-btn"
+                    onClick={() => {
+                      setAudioError(null);
+                      shouldAutoPlayRef.current = false;
+                      pendingStartVerseRef.current = 0;
+                      setReciterId('qdc-97');
+                      setChapterId(36);
+                    }}
+                  >
+                    36. Yâsîn
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </main>
       ) : (

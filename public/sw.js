@@ -1,26 +1,121 @@
-const SHELL_CACHE = 'surahcast-shell-v5';
-const DATA_CACHE = 'surahcast-data-v3';
+const SHELL_CACHE = 'surahcast-shell-v6';
+const DATA_CACHE = 'surahcast-data-v4';
+const FONTS_CACHE = 'surahcast-fonts-v1';
 const OFFLINE_CACHE = 'surahcast-offline-v1';
 
-const SHELL_URLS = [
-  '/',
+const STATIC_SHELL_URLS = [
   '/manifest.webmanifest',
   '/favicon.png?v=3',
   '/icon-192.png?v=3',
-  '/icon-512.png?v=3'
+  '/icon-512.png?v=3',
+  '/fonts/uthman-taha.woff2',
+  '/fonts/me-quran2.woff2',
+  '/fonts/al-qalam.woff2',
+  '/fonts/UthmanicHafs1Ver18.woff2',
+  '/patterns/kiswah.png',
+  '/patterns/tezhip.png'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_URLS).catch(() => undefined))
-      .then(() => self.skipWaiting())
+const CORE_DATA_URLS = [
+  '/data/chapters.json',
+  '/data/reciters.json?v=53',
+  '/data/surah-36.json',
+  '/data/timings-97-36.json'
+];
+
+function extractAssetUrlsFromHtml(html) {
+  const found = new Set();
+  const re = /(?:src|href)=["'](\/assets\/[^"'?#]+(?:\?[^"']*)?)["']/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    found.add(m[1]);
+  }
+  return Array.from(found);
+}
+
+function extractGoogleFontCssUrls(html) {
+  const found = [];
+  const re = /href=["'](https:\/\/fonts\.googleapis\.com\/css2[^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    found.push(m[1].replace(/&amp;/g, '&'));
+  }
+  return found;
+}
+
+async function cacheIndividually(cache, urls) {
+  await Promise.all(
+    urls.map(async (u) => {
+      try {
+        const res = await fetch(u, { cache: 'reload' });
+        if (res && res.ok) {
+          await cache.put(u, res);
+        }
+      } catch {
+        // Ignore individual precache miss so install never aborts
+      }
+    })
   );
+}
+
+async function precacheAppShell() {
+  const shellCache = await caches.open(SHELL_CACHE);
+  const dataCache = await caches.open(DATA_CACHE);
+  const fontsCache = await caches.open(FONTS_CACHE);
+
+  // 1. Fetch fresh "/" HTML shell and discover every hashed Vite /assets/*.js & *.css bundle
+  let discoveredAssets = [];
+  let googleFontCssUrls = [];
+  try {
+    const homeRes = await fetch('/', { cache: 'reload' });
+    if (homeRes && homeRes.ok) {
+      const htmlText = await homeRes.clone().text();
+      await shellCache.put('/', homeRes);
+      discoveredAssets = extractAssetUrlsFromHtml(htmlText);
+      googleFontCssUrls = extractGoogleFontCssUrls(htmlText);
+    }
+  } catch {
+    // Ignore if offline during reinstall
+  }
+
+  // 2. Precache ALL hashed Vite JS/CSS bundles + static shell icons/fonts/patterns
+  await cacheIndividually(shellCache, [...discoveredAssets, ...STATIC_SHELL_URLS]);
+
+  // 3. Precache core Quran catalog & default Surah 36 so the installed PWA boots 100% offline
+  await cacheIndividually(dataCache, CORE_DATA_URLS);
+
+  // 4. Warm Google Fonts CSS (actual woff2 glyphs are also cached on first render via fetch handler)
+  for (const cssUrl of googleFontCssUrls) {
+    try {
+      const cssRes = await fetch(cssUrl);
+      if (cssRes && cssRes.ok) {
+        await fontsCache.put(cssUrl, cssRes);
+      }
+    } catch {
+      // Optional online font warmup
+    }
+  }
+}
+
+async function fetchWithTimeout(request, timeoutMs = 2500) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(precacheAppShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([SHELL_CACHE, DATA_CACHE, OFFLINE_CACHE]);
+  const keep = new Set([SHELL_CACHE, DATA_CACHE, FONTS_CACHE, OFFLINE_CACHE]);
   event.waitUntil(
     caches
       .keys()
@@ -71,17 +166,21 @@ async function buildRangeResponse(request, cachedResponse) {
   });
 }
 
-async function findInCaches(request) {
+async function findInCaches(request, opts = { ignoreVary: true }) {
   const offline = await caches.open(OFFLINE_CACHE);
-  const offlineMatch = await offline.match(request.url, { ignoreVary: true });
+  const offlineMatch = await offline.match(request.url, opts);
   if (offlineMatch) return offlineMatch;
 
   const data = await caches.open(DATA_CACHE);
-  const dataMatch = await data.match(request.url, { ignoreVary: true });
+  const dataMatch = await data.match(request.url, opts);
   if (dataMatch) return dataMatch;
 
   const shell = await caches.open(SHELL_CACHE);
-  return shell.match(request, { ignoreVary: true });
+  const shellMatch = await shell.match(request, opts);
+  if (shellMatch) return shellMatch;
+
+  const fonts = await caches.open(FONTS_CACHE);
+  return fonts.match(request, opts);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -99,28 +198,48 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. HTML navigations (including deep links like /2/255 or /77/4?reciter=mp3q-225):
-  // Network-first, fallback to cached shell "/" so offline reloads work cleanly!
+  // 1. HTML navigations (including installed PWA launch & deep links like /2/255 or /36):
+  // Network-first with fast 2.5s timeout -> instant cached "/" shell fallback when offline!
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((res) => {
+      (async () => {
+        const shell = await caches.open(SHELL_CACHE);
+        try {
+          const res = await fetchWithTimeout(request, 2500);
           if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put('/', copy)).catch(() => {});
+            const copyForCache = res.clone();
+            const copyForParse = res.clone();
+            event.waitUntil(
+              (async () => {
+                await shell.put('/', copyForCache).catch(() => {});
+                try {
+                  const html = await copyForParse.text();
+                  const assets = extractAssetUrlsFromHtml(html);
+                  const missing = [];
+                  for (const a of assets) {
+                    if (!(await shell.match(a))) missing.push(a);
+                  }
+                  if (missing.length > 0) {
+                    await cacheIndividually(shell, missing);
+                  }
+                } catch {
+                  // ignore
+                }
+              })()
+            );
+            return res;
           }
-          return res;
-        })
-        .catch(async () => {
-          const shell = await caches.open(SHELL_CACHE);
-          const cached = await shell.match('/');
-          return cached || Response.error();
-        })
+        } catch {
+          // Offline or timeout -> serve cached app shell immediately
+        }
+        const cached = await shell.match('/');
+        return cached || Response.error();
+      })()
     );
     return;
   }
 
-  // 2. Same-origin immutable assets, CSS/JS bundles, icons & fonts: Cache-first
+  // 2. Same-origin immutable assets, CSS/JS bundles, icons, patterns & local fonts: Cache-first
   if (
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/assets/') ||
@@ -132,27 +251,55 @@ self.addEventListener('fetch', (event) => {
       url.pathname.endsWith('.webmanifest'))
   ) {
     event.respondWith(
-      findInCaches(request).then((cached) => {
+      findInCaches(request).then(async (cached) => {
         if (cached) return cached;
-        return fetch(request).then((res) => {
+        try {
+          const res = await fetch(request);
           if (res && res.ok) {
             const copy = res.clone();
             caches.open(SHELL_CACHE).then((c) => c.put(request, copy)).catch(() => {});
           }
           return res;
-        });
+        } catch {
+          // Try ignoring query string (e.g. ?v=3) as last resort offline
+          const loose = await findInCaches(request, { ignoreVary: true, ignoreSearch: true });
+          return loose || Response.error();
+        }
       })
     );
     return;
   }
 
-  // 3a. Catalog JSONs (/data/reciters.json, /data/chapters.json): Network-first so new reciters appear immediately
+  // 2b. Google Fonts (CSS & woff2): Cache-first so Arabic/Latin fonts render identically offline
+  if (
+    url.hostname === 'fonts.googleapis.com' ||
+    url.hostname === 'fonts.gstatic.com'
+  ) {
+    event.respondWith(
+      caches.open(FONTS_CACHE).then(async (cache) => {
+        const cached = await cache.match(request, { ignoreVary: true });
+        if (cached) return cached;
+        try {
+          const res = await fetch(request);
+          if (res && (res.ok || res.type === 'opaque')) {
+            cache.put(request, res.clone()).catch(() => {});
+          }
+          return res;
+        } catch {
+          return new Response('', { status: 200, headers: { 'content-type': 'text/css' } });
+        }
+      })
+    );
+    return;
+  }
+
+  // 3a. Catalog JSONs (/data/reciters.json, /data/chapters.json): Network-first (2.5s timeout) -> offline cache fallback
   if (
     url.origin === self.location.origin &&
     (url.pathname === '/data/reciters.json' || url.pathname === '/data/chapters.json')
   ) {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, 2500)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -160,7 +307,14 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => findInCaches(request))
+        .catch(async () => {
+          const exact = await findInCaches(request);
+          if (exact) return exact;
+          return (
+            (await findInCaches(request, { ignoreVary: true, ignoreSearch: true })) ||
+            Response.error()
+          );
+        })
     );
     return;
   }

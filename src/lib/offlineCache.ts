@@ -29,9 +29,14 @@ export function registerServiceWorker(): void {
     window.location.hostname === 'localhost' && window.location.port === '5173';
   if (isLocalDev) return;
 
-  window.addEventListener('load', () => {
+  const reg = () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  });
+  };
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', reg, { once: true });
+  } else {
+    reg();
+  }
 }
 
 export function loadOfflineRecords(): OfflineSurahRecord[] {
@@ -114,7 +119,10 @@ export async function readCachedJson<T>(url: string): Promise<T | null> {
   if (!isOfflineSupported()) return null;
   try {
     const absUrl = new URL(url, window.location.origin).toString();
-    const match = await caches.match(absUrl, { ignoreVary: true });
+    let match = await caches.match(absUrl, { ignoreVary: true });
+    if (!match) {
+      match = await caches.match(absUrl, { ignoreVary: true, ignoreSearch: true });
+    }
     if (!match || match.type === 'opaque' || !match.ok) return null;
     return (await match.json()) as T;
   } catch {
