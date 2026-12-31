@@ -1,13 +1,13 @@
-const SHELL_CACHE = 'surahcast-shell-v4';
+const SHELL_CACHE = 'surahcast-shell-v5';
 const DATA_CACHE = 'surahcast-data-v3';
 const OFFLINE_CACHE = 'surahcast-offline-v1';
 
 const SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
-  '/favicon.png',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/favicon.png?v=3',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3'
 ];
 
 self.addEventListener('install', (event) => {
